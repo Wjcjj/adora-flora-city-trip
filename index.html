@@ -10,9 +10,29 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Leaflet Open-Source Map Component -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Leaflet Open-Source Map Component (same-origin first, CDN fallback for standalone local file) -->
+  <link rel="stylesheet" href="./vendor/leaflet.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';" />
+  <script src="./vendor/leaflet.js"></script>
+  <script>
+    (function ensureLeafletLoaded() {
+      if (typeof window.L !== 'undefined') return;
+      const cdns = [
+        'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
+        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+        'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'
+      ];
+      let idx = 0;
+      function tryNext() {
+        if (typeof window.L !== 'undefined' || idx >= cdns.length) return;
+        const s = document.createElement('script');
+        s.src = cdns[idx++];
+        s.onload = () => window.dispatchEvent(new Event('leaflet-ready'));
+        s.onerror = tryNext;
+        document.head.appendChild(s);
+      }
+      tryNext();
+    })();
+  </script>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -132,6 +152,16 @@
     }
 
     /* Leaflet 定制化标注与气泡 */
+    #trip-map {
+      width: 100%;
+      height: 340px;
+      background: #E8EEF5;
+    }
+    @media (min-width: 640px) {
+      #trip-map {
+        height: 420px;
+      }
+    }
     .leaflet-container {
       font-family: "Plus Jakarta Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
       background: #E8EEF5;
@@ -948,6 +978,8 @@
     let routeLayer = null;
     let markerRegistry = {};
     let lastFittedDest = null;
+    let tileCheckTimer = null;
+    let hasShownAutoFallbackToast = false;
 
     function loadState() {
       try {
@@ -1144,14 +1176,50 @@
       applyMapTileLayer(state.ui.mapLayer || 'google_roadmap');
     }
 
-    function applyMapTileLayer(layerKey) {
+    function applyMapTileLayer(layerKey, isAutoFallback = false) {
       const valid = TILE_LAYERS[layerKey] ? layerKey : 'google_roadmap';
       state.ui.mapLayer = valid;
+      clearTimeout(tileCheckTimer);
+
       if (leafletMap) {
         if (baseTileLayer) leafletMap.removeLayer(baseTileLayer);
         const cfg = TILE_LAYERS[valid];
         baseTileLayer = L.tileLayer(cfg.url, cfg.options).addTo(leafletMap);
+
+        // 若选中的是 Google 瓦片，自动探活：国内无代理打不开 Google 时无缝回退至高德中文底图
+        if ((valid === 'google_roadmap' || valid === 'google_hybrid') && !isAutoFallback) {
+          let loadedCount = 0;
+          let errorCount = 0;
+          let switched = false;
+
+          const fallbackToAmap = () => {
+            if (switched || loadedCount > 0 || state.ui.mapLayer !== valid) return;
+            switched = true;
+            clearTimeout(tileCheckTimer);
+            applyMapTileLayer('amap_cn', true);
+            renderMap(currentDestKey(), false);
+            if (!hasShownAutoFallbackToast) {
+              hasShownAutoFallbackToast = true;
+              showToast('当前网络暂无法直连 Google 地图，已自动切至高德中文底图');
+            }
+          };
+
+          baseTileLayer.on('tileload', () => {
+            loadedCount += 1;
+            clearTimeout(tileCheckTimer);
+          });
+          baseTileLayer.on('tileerror', () => {
+            errorCount += 1;
+            if (errorCount >= 3 && loadedCount === 0) {
+              fallbackToAmap();
+            }
+          });
+          tileCheckTimer = setTimeout(() => {
+            if (loadedCount === 0) fallbackToAmap();
+          }, 3500);
+        }
       }
+
       document.querySelectorAll('.map-layer-btn').forEach(btn => {
         const active = btn.getAttribute('data-map-layer') === valid;
         btn.className = active
@@ -2296,6 +2364,14 @@
       bindEvents();
       renderChecklist();
       applyActiveTab(state.ui.activeTab, false);
+
+      // 若首屏 Leaflet 由异步回退 CDN 加载完成，自动唤醒渲染地图
+      window.addEventListener('leaflet-ready', () => {
+        if (state.ui.activeTab === 'hk' || state.ui.activeTab === 'nt') {
+          renderPlanner(state.ui.activeTab, true);
+          setTimeout(() => { if (leafletMap) leafletMap.invalidateSize(); }, 60);
+        }
+      });
     });
   </script>
 </body>
