@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>爱达·花城号 5晚6天出行助手</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter 字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+          },
+          colors: {
+            ocean: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              200: '#bae0fd',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#0f4c81',
+              900: '#082f49',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html, body {
+      background-color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    body {
+      padding-bottom: calc(5.5rem + var(--safe-bottom));
+    }
+
+    /* 防止 iOS Safari 聚焦输入框时自动放大页面 */
+    input, textarea, select {
+      font-size: 16px !important;
+    }
+
+    /* 勾选框弹性反馈 */
+    .check-bounce {
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .check-bounce:active {
+      transform: scale(0.88);
+    }
+
+    /* 左滑删除容器与前景卡片：100% 不透明纯色，严防底层删除按钮透出 */
+    .swipe-wrapper {
+      position: relative;
+      overflow: hidden;
+      background-color: #ffffff;
+    }
+    .swipe-delete-btn {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.15s ease, visibility 0.15s ease;
+    }
+    .swipe-wrapper.is-swiping .swipe-delete-btn,
+    .swipe-wrapper.is-open .swipe-delete-btn {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .item-front {
+      position: relative;
+      z-index: 10;
+      background-color: #ffffff;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.2s cubic-bezier(0.25, 0.8, 0.25, 1), background-color 0.15s ease;
+    }
+    .item-front.is-checked {
+      background-color: #f8fafc;
+    }
+    @media (hover: hover) {
+      .item-front:hover {
+        background-color: #f1f5f9;
+      }
+    }
+    .item-front.swiping {
+      transition: none;
+    }
+
+    /* 弹窗独立滚动区：隔离滚动链 */
+    .modal-overlay {
+      z-index: 1000;
+      overscroll-behavior: contain;
+    }
+    .modal-card {
+      max-height: 85vh;
+      max-height: 85dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-body {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      flex: 1 1 auto;
+    }
+
+    /* 底部 Toast 最高层级，适配全面屏底部安全区 */
+    #toast {
+      z-index: 1100;
+      bottom: calc(1.25rem + var(--safe-bottom));
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen">
+
+  <!-- 顶部深海蓝航次概览 -->
+  <header class="bg-gradient-to-br from-ocean-900 via-ocean-800 to-sky-700 text-white shadow-md">
+    <div class="max-w-[680px] mx-auto px-4 pt-4 pb-3.5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-medium text-sky-100 mb-1.5">
+            <span>🚢</span>
+            <span>ADORA FLORA CITY · 75团 · 5晚6天</span>
+          </div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight truncate">爱达·花城号 出行助手</h1>
+          <p class="text-sky-100/90 text-xs mt-0.5">广州南沙 — 香港 — 越南芽庄 — 广州南沙（12.25–12.30）</p>
+        </div>
+        <button
+          id="btn-reset-trigger"
+          type="button"
+          class="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/25 text-xs font-medium text-white border border-white/15 transition"
+          title="重置打卡或恢复默认清单"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>重置</span>
+        </button>
+      </div>
+
+      <!-- 领队与登船核心信息条 -->
+      <div class="mt-3 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-3.5 py-2.5 text-xs text-sky-50/95 space-y-1.5">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>📍 <strong>12.25 19:00-22:00</strong> 南沙港3号门登船</span>
+          <span class="text-amber-200 font-semibold">⏰ 22:30截止 · 23:30起航</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
+          <div class="flex items-center gap-1.5">
+            <span>👤 领队：<strong>欧阳艳</strong></span>
+            <span class="text-sky-200 font-mono">18177403030</span>
+            <span class="text-sky-200/80">（房号 10300）</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button
+              id="btn-copy-phone"
+              type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 active:bg-amber-400/40 text-amber-100 border border-amber-300/30 text-[11px] font-semibold transition"
+            >
+              <span>📋 复制电话</span>
+            </button>
+            <a
+              href="tel:18177403030"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold transition"
+            >
+              <span>📞 拨打</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 吸顶 3-Tab 导航（z-index: 40） -->
+  <nav class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs" aria-label="主导航">
+    <div class="max-w-[680px] mx-auto px-3 py-2 grid grid-cols-3 gap-1.5">
+      <button type="button" data-main-tab="packing" class="main-tab py-2.5 px-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1 bg-ocean-800 text-white shadow-sm">
+        <span>🎒</span>
+        <span>携带清单</span>
+      </button>
+      <button type="button" data-main-tab="hk" class="main-tab py-2.5 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-slate-100">
+        <span>🇭🇰</span>
+        <span>香港 (12.26)</span>
+      </button>
+      <button type="button" data-main-tab="nt" class="main-tab py-2.5 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-slate-100">
+        <span>🇻🇳</span>
+        <span>芽庄 (12.28)</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 主内容区 -->
+  <main class="max-w-[680px] mx-auto px-3.5 sm:px-4 mt-4 space-y-4">
+
+    <!-- ==================== Tab 1: 携带清单 ==================== -->
+    <div id="view-packing" class="space-y-4">
+
+      <!-- 打包进度条卡片 -->
+      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-baseline gap-2">
+            <span class="text-sm font-bold text-slate-800">打包进度</span>
+            <span id="progress-text" class="text-xs sm:text-sm font-bold text-ocean-800">已带 0 / 0 项</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="must-progress-badge" class="text-[11px] sm:text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+              ⭐ 必带 0/0
+            </span>
+            <span id="progress-percent" class="text-sm font-bold text-ocean-800 w-10 text-right">0%</span>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-500 to-ocean-800 rounded-full transition-all duration-300 ease-out" style="width: 0%;"></div>
+        </div>
+      </section>
+
+      <!-- 可折叠警告面板：安检红线与登船避坑（状态持久化） -->
+      <section class="bg-gradient-to-b from-amber-50/90 to-rose-50/70 rounded-2xl shadow-sm border-2 border-rose-200/90 overflow-hidden">
+        <button
+          type="button"
+          data-panel-toggle="packing_rules"
+          class="w-full px-4 py-3.5 flex items-center justify-between text-left bg-rose-100/60 hover:bg-rose-100/90 transition"
+          aria-expanded="true"
+        >
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-lg shrink-0">🚫</span>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-bold text-rose-900">安检红线与登船避坑（点击可收起）</h2>
+              <p class="text-[11px] sm:text-xs text-rose-700/90">违禁品清单 · 客房不提供物品 · 通关提醒</p>
+            </div>
+          </div>
+          <svg data-panel-chevron="packing_rules" class="w-4 h-4 text-rose-600 transition-transform duration-200 rotate-180 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+        <div data-panel-body="packing_rules" class="px-4 py-3.5 text-xs sm:text-[13px] text-rose-950/90 space-y-2 border-t border-rose-200/80 leading-relaxed">
+          <div class="flex items-start gap-2">
+            <span class="shrink-0 font-bold text-rose-600">• 严禁携带：</span>
+            <span>任何<strong>食品与酒水</strong>、<strong>电水壶、卷发棒、插排/拖线板、电熨斗、对讲机</strong>（安检会被暂存）。</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="shrink-0 font-bold text-rose-600">• 必须托运：</span>
+            <span>超过 100ml 液体/喷雾，以及剪刀、指甲刀、剃须刀片等锋利物品；充电宝与护照严禁托运。</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="shrink-0 font-bold text-rose-600">• 客房补缺：</span>
+            <span>普通客舱<strong>不提供牙刷牙膏、一次性拖鞋、瓶装矿泉水</strong>（房间有电热水壶，餐厅可接直饮水）。</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="shrink-0 font-bold text-rose-600">• 登船通关：</span>
+            <span>登船时船方会统一收走<strong>护照原件</strong>保管；打印的<strong>电子船票通关码</strong>须保留至返程离船。</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 搜索、筛选与添加控制栏 -->
+      <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="搜索物品或备注（如：护照、拖鞋）..."
+              class="w-full pl-9 pr-9 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-ocean-500/30 focus:border-ocean-500 transition"
+            />
+            <button
+              id="clear-search"
+              type="button"
+              class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200/70"
+              aria-label="清空搜索"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <button
+            id="btn-open-add"
+            type="button"
+            class="shrink-0 inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl bg-ocean-800 hover:bg-ocean-700 active:bg-ocean-900 text-white text-sm font-semibold shadow-sm transition"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>添加</span>
+          </button>
+        </div>
+
+        <!-- 状态筛选胶囊 -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" role="tablist">
+            <button type="button" data-filter="all" class="filter-tab shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition bg-ocean-800 text-white shadow-sm">
+              全部
+            </button>
+            <button type="button" data-filter="unchecked" class="filter-tab shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition bg-slate-100 text-slate-600 hover:bg-slate-200">
+              未带(查漏)
+            </button>
+            <button type="button" data-filter="checked" class="filter-tab shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition bg-slate-100 text-slate-600 hover:bg-slate-200">
+              已带
+            </button>
+            <button type="button" data-filter="must" class="filter-tab shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition bg-slate-100 text-slate-600 hover:bg-slate-200">
+              ⭐必带重点
+            </button>
+          </div>
+          <span class="hidden sm:inline-block shrink-0 text-[11px] text-slate-400">左滑删除</span>
+        </div>
+      </section>
+
+      <!-- 分类清单渲染容器 -->
+      <div id="checklist-container" class="space-y-3.5"></div>
+
+      <!-- 空状态 -->
+      <div id="empty-state" class="hidden bg-white rounded-2xl p-10 text-center border border-slate-200/80 shadow-sm">
+        <div class="text-4xl mb-2">🎉</div>
+        <p id="empty-state-title" class="text-slate-700 font-semibold text-base">没有找到匹配的物品</p>
+        <p id="empty-state-desc" class="text-slate-400 text-xs sm:text-sm mt-1">试试切换筛选条件或清空搜索关键词</p>
+      </div>
+    </div>
+
+    <!-- ==================== Tab 2: 香港计划 ==================== -->
+    <div id="view-hk" class="hidden space-y-4"></div>
+
+    <!-- ==================== Tab 3: 芽庄计划 ==================== -->
+    <div id="view-nt" class="hidden space-y-4"></div>
+
+  </main>
+
+  <!-- 添加物品弹窗（防滚动穿透 + 独立滚动区 + 16px 输入框） -->
+  <div id="add-modal" class="modal-overlay hidden fixed inset-0 flex items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-xs p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="add-modal-title">
+    <div class="modal-card bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl">
+      <!-- 固定头部 -->
+      <div class="px-5 pt-5 pb-3 border-b border-slate-100 shrink-0 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 id="add-modal-title" class="text-lg font-bold text-slate-800">添加自定义物品</h2>
+          <button id="btn-close-add" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100" aria-label="关闭弹窗">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <!-- 单个 / 批量 切换 -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
+          <button type="button" data-add-mode="single" class="add-mode-tab py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-ocean-800 shadow-sm">
+            单个添加
+          </button>
+          <button type="button" data-add-mode="batch" class="add-mode-tab py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-500 hover:text-slate-700">
+            批量添加
+          </button>
+        </div>
+      </div>
+
+      <!-- 独立滚动表单体 -->
+      <form id="add-item-form" class="flex flex-col flex-1 min-h-0">
+        <div class="modal-body px-5 py-4 space-y-3.5">
+          <div>
+            <label for="new-item-category" class="block text-xs font-semibold text-slate-600 mb-1.5">归属分类</label>
+            <select id="new-item-category" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-ocean-500/30 focus:border-ocean-500"></select>
+          </div>
+
+          <!-- 单个添加字段 -->
+          <div id="single-add-fields" class="space-y-3.5">
+            <div>
+              <label for="new-item-name" class="block text-xs font-semibold text-slate-600 mb-1.5">物品名称 <span class="text-rose-500">*</span></label>
+              <input
+                id="new-item-name"
+                type="text"
+                required
+                maxlength="60"
+                placeholder="例如：隐形眼镜、防水手机袋..."
+                class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-ocean-500/30 focus:border-ocean-500"
+              />
+            </div>
+            <div>
+              <label for="new-item-note" class="block text-xs font-semibold text-slate-600 mb-1.5">备注说明（选填）</label>
+              <input
+                id="new-item-note"
+                type="text"
+                maxlength="120"
+                placeholder="例如：放随身小包、泡泥浆浴用..."
+                class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-ocean-500/30 focus:border-ocean-500"
+              />
+            </div>
+          </div>
+
+          <!-- 批量添加字段 -->
+          <div id="batch-add-fields" class="hidden space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="batch-items-input" class="block text-xs font-semibold text-slate-600">物品列表（每行一条） <span class="text-rose-500">*</span></label>
+              <span id="batch-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-ocean-50 text-ocean-800">已识别 0 项</span>
+            </div>
+            <textarea
+              id="batch-items-input"
+              rows="5"
+              placeholder="每行输入一个物品，支持用冒号（：/:）或短横线（ - ）拆分备注：&#10;防水手机袋&#10;隐形眼镜：日抛带6副&#10;颈枕 - 坐车和船上用"
+              class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-ocean-500/30 focus:border-ocean-500 resize-none leading-relaxed"
+            ></textarea>
+            <p class="text-[11px] text-slate-400">支持“：”、“:”或“ - ”自动拆分名称与备注，空行自动忽略。</p>
+          </div>
+
+          <label class="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+            <input id="new-item-must" type="checkbox" class="w-4 h-4 rounded text-ocean-800 focus:ring-ocean-500 border-slate-300" />
+            <span class="text-sm text-slate-700">标记为「⭐ 必带」重点物品</span>
+          </label>
+        </div>
+
+        <!-- 固定底部操作栏 -->
+        <div class="px-5 py-3.5 border-t border-slate-100 bg-white shrink-0 flex items-center gap-2.5" style="padding-bottom: calc(0.875rem + var(--safe-bottom));">
+          <button type="button" id="btn-cancel-add" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+            取消
+          </button>
+          <button type="submit" id="btn-submit-add" class="flex-1 py-2.5 rounded-xl bg-ocean-800 hover:bg-ocean-700 text-white text-sm font-semibold shadow-sm transition">
+            确认添加
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 重置确认弹窗 -->
+  <div id="reset-modal" class="modal-overlay hidden fixed inset-0 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="modal-card bg-white w-full max-w-sm rounded-2xl shadow-2xl">
+      <div class="px-5 pt-5 pb-3 flex items-start justify-between gap-3 shrink-0">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-lg">
+            ⚠️
+          </div>
+          <div>
+            <h3 id="reset-modal-title" class="text-base font-bold text-slate-800">重置携带清单</h3>
+            <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
+              选择要执行的操作（折叠面板状态与自定义物品将保留）：
+            </p>
+          </div>
+        </div>
+        <button id="btn-close-reset" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100" aria-label="关闭弹窗">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body px-5 py-2 space-y-2">
+        <button id="btn-reset-checks" type="button" class="w-full py-3 px-4 rounded-xl bg-ocean-50 hover:bg-ocean-100 text-ocean-800 text-sm font-semibold border border-ocean-200 transition text-left flex items-center justify-between">
+          <span>仅清空勾选进度</span>
+          <span class="text-xs text-ocean-600">保留删改</span>
+        </button>
+        <button id="btn-reset-defaults" type="button" class="w-full py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold border border-rose-200 transition text-left flex items-center justify-between">
+          <span>恢复默认清单（含已删除项）</span>
+          <span class="text-xs text-rose-500">找回误删</span>
+        </button>
+      </div>
+      <div class="px-5 pt-2 pb-4 shrink-0">
+        <button id="btn-cancel-reset" type="button" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+          取消
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部轻提示 Toast（z-index: 1100，支持 4 秒撤销） -->
+  <div id="toast" class="pointer-events-none fixed left-1/2 -translate-x-1/2 flex items-center gap-3 px-4 py-2.5 rounded-full bg-slate-900/95 text-white text-xs sm:text-sm font-medium shadow-lg opacity-0 transition-opacity duration-200 max-w-[92vw]">
+    <span id="toast-msg" class="truncate">提示信息</span>
+    <button id="toast-undo" type="button" class="hidden shrink-0 px-2.5 py-0.5 rounded-full bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold transition">
+      撤销
+    </button>
+  </div>
+
+  <script>
+    /**
+     * 爱达·花城号 5晚6天出行助手
+     * - 完整向后兼容 adora_flora_v3_state
+     * - 全量 UI 状态持久化（标签页、筛选、搜索、所有分类与面板折叠、路线选择、添加弹窗模式）
+     * - 彻底修复弹窗滚动穿透与左滑删除误触
+     */
+    const STORAGE_KEY = 'adora_flora_v3_state';
+
+    const CATEGORIES = [
+      { id: 'docs', title: '📄 证件与登船材料', subtitle: '必带区 · 登船及出入境核心凭证', highlight: false },
+      { id: 'toiletries', title: '🧴 洗漱与客房补缺', subtitle: '避坑重点 · 普通房不提供一次性用品与矿泉水', highlight: true },
+      { id: 'clothes', title: '👕 衣物与鞋履', subtitle: '兼顾船上空调与芽庄26°C热带气候', highlight: false },
+      { id: 'electronics', title: '🔌 电子数码与网络', subtitle: '舱房配备国标插座与USB口', highlight: false },
+      { id: 'health', title: '💊 药品与日常杂物', subtitle: '常备药、防晒雨具与岸上随身包', highlight: false }
+    ];
+
+    const DEFAULT_ITEMS = [
+      // 1. 证件与登船材料
+      { id: 'd1', cat: 'docs', name: '护照原件', note: '有效期6个月以上，勿托运，登船后船方收走保管', must: true },
+      { id: 'd2', cat: 'docs', name: '护照首页复印件 × 2份', note: '黑白A4清晰即可，芽庄下船通关用，建议带2份备用', must: true },
+      { id: 'd3', cat: 'docs', name: 'A4打印电子船票 / 登船凭证', note: '码头不提供打印，保留至离船刷通关码', must: true },
+      { id: 'd4', cat: 'docs', name: '单独页打印行李标签', note: '按虚线折好系牢，备胶带或订书机加固', must: true },
+      { id: 'd5', cat: 'docs', name: '身份证', note: '国内往返交通、住宿备用', must: true },
+      { id: 'd6', cat: 'docs', name: '信用卡 / 实名支付宝与微信', note: '上船绑定房卡，船上以港币结算', must: true },
+      { id: 'd7', cat: 'docs', name: '少量港币与越南盾现金', note: '香港小店/交通、芽庄小费及街边消费', must: false },
+      { id: 'd8', cat: 'docs', name: '出团通知书（电子版/打印版）', note: '备查领队电话、房号与行程安排', must: false },
+
+      // 2. 洗漱与客房补缺
+      { id: 't1', cat: 'toiletries', name: '牙刷与牙膏', note: '普通房不提供！务必自带', must: true },
+      { id: 't2', cat: 'toiletries', name: '一次性拖鞋 / 防滑凉拖', note: '普通房不提供一次性拖鞋，洗澡及房间穿', must: true },
+      { id: 't3', cat: 'toiletries', name: '保温杯 / 随行杯', note: '普通房无瓶装水，房间有烧水壶，餐厅可接直饮水', must: true },
+      { id: 't4', cat: 'toiletries', name: '护肤品、洗面奶、防晒霜', note: '芽庄约26°C日照强，船上空调较干', must: true },
+      { id: 't5', cat: 'toiletries', name: '发梳、剃须刀、个人化妆品', note: '超过100ml液体及刀片须托运', must: false },
+      { id: 't6', cat: 'toiletries', name: '便携折叠衣架与少量洗衣片', note: '船上无自助洗衣机，贴身衣物卫生间手洗', must: false },
+
+      // 3. 衣物与鞋履
+      { id: 'c1', cat: 'clothes', name: '4-5套换洗衣物', note: '含轻便夏装应对芽庄26°C高温', must: true },
+      { id: 'c2', cat: 'clothes', name: '保暖外套', note: '船上室内空调较足，晚间甲板海风大', must: true },
+      { id: 'c3', cat: 'clothes', name: '泳衣泳裤与泳镜', note: '10层泳池、水上乐园及芽庄泥浆浴用', must: false },
+      { id: 'c4', cat: 'clothes', name: '舒适运动鞋', note: '香港暴走、芽庄步行，玩14层绳索挑战道必穿', must: true },
+      { id: 'c5', cat: 'clothes', name: '端庄长裤 / 过膝裙', note: '芽庄占婆塔、大教堂不可露肩、穿短裤或拖鞋', must: false },
+      { id: 'c6', cat: 'clothes', name: '睡衣、贴身衣物、袜子', note: '按5晚6天带足换洗', must: false },
+
+      // 4. 电子数码与网络
+      { id: 'e1', cat: 'electronics', name: '手机与充电线', note: '房间有国标插座和USB口，无需转换器', must: true },
+      { id: 'e2', cat: 'electronics', name: '充电宝', note: '随身携带，严禁托运', must: true },
+      { id: 'e3', cat: 'electronics', name: '开通港澳及越南国际漫游 / 流量包', note: '岸上导航打车必备，比船上卫星Wi-Fi划算', must: true },
+      { id: 'e4', cat: 'electronics', name: '耳机、相机及备用电池', note: '按个人需求携带', must: false },
+
+      // 5. 药品与日常杂物
+      { id: 'm1', cat: 'health', name: '晕船药、肠胃药、感冒药、创可贴', note: '出海常备应急药品', must: true },
+      { id: 'm2', cat: 'health', name: '墨镜、防晒伞 / 折叠雨伞', note: '遮阳及应对热带阵雨', must: false },
+      { id: 'm3', cat: 'health', name: '随身斜挎包 / 双肩包', note: '岸上游装通关三件套，及最后一晚留存过夜物品', must: true },
+      { id: 'm4', cat: 'health', name: '防水手机袋、湿巾与纸巾', note: '泳池、泥浆浴及岸上用餐实用', must: false },
+      { id: 'm5', cat: 'health', name: '适量瓶装水（可选）', note: '普通房无免费矿泉水，可按需少量携带', must: false }
+    ];
+
+    const TRAVEL_PLANS = {
+      hk: {
+        panelId: 'hk_tips',
+        checkedKey: 'hkChecked',
+        routeUiKey: 'hkRoute',
+        title: '香港 · 维港一日游计划',
+        date: '12月26日（周六）· D2',
+        port: '香港启德邮轮码头',
+        dockTime: '10:00 抵港 / 19:00 离港',
+        backAlert: '船方一般要求提前1小时回船，最晚 17:45 前启程返码头',
+        accent: 'from-rose-600 to-orange-500',
+        panelTitle: '🚌 启德码头交通与注意事项（点击可收起）',
+        panelItems: [
+          '<strong>交通接驳：</strong>可乘免费穿梭巴往返启德站/观塘APM，或城巴 <strong>20X / 22 / 22S / 22X</strong>、九巴 <strong>5R</strong>、专线小巴 <strong>86</strong>；打车至尖沙咀约 15-20 分钟。',
+          '<strong>回船红线：</strong>最晚 <strong>17:45</strong> 前从市区返程，预留堵车与过关时间，确保 18:00-18:15 前稳妥登船。',
+          '<strong>当地规矩：</strong>车辆靠左行驶（先右看车）；港铁车厢内严禁饮食（含喝水）；小店/的士备好少量港币现金或八达通。'
+        ],
+        routes: {
+          classic: {
+            label: '尖沙咀 + 维港经典逛吃线',
+            stops: [
+              { id: 'hk_c1', time: '10:15 - 11:00', name: '离船出关 → 前往尖沙咀', detail: '启德码头乘免费穿梭巴/20X/22X转港铁，或打车直达尖沙咀。' },
+              { id: 'hk_c2', time: '11:00 - 12:30', name: 'K11 MUSEA & 星光大道', detail: '打卡维港海滨长廊、明星手印，拍港岛天际线全景。' },
+              { id: 'hk_c3', time: '12:30 - 13:45', name: '尖沙咀地道午餐', detail: '推荐：华嫂冰室、兰芳园、甘牌烧鹅或海港城餐厅。' },
+              { id: 'hk_c4', time: '13:45 - 15:45', name: '海港城 / 广东道 / 龙丰药房采购', detail: '一站买齐美妆、药妆日用与香港特色手信。' },
+              { id: 'hk_c5', time: '15:45 - 17:15', name: '天星小轮横渡维港 / 西九看日落', detail: '体验百年天星小轮，或去西九海滨长廊喝咖啡吹海风。' },
+              { id: 'hk_c6', time: '17:30 - 18:15', name: '启程返回启德码头登船', detail: '准时返程过关，回船享用邮轮晚餐。', warn: true }
+            ]
+          },
+          peak: {
+            label: '港岛中环 + 太平山顶深度线',
+            stops: [
+              { id: 'hk_p1', time: '10:15 - 11:15', name: '离船出关 → 港铁直达中环站', detail: '穿梭巴转港铁过海直抵中环核心区。' },
+              { id: 'hk_p2', time: '11:15 - 12:30', name: '半山扶梯 · 大馆 · 石板街', detail: '经典港片打卡路线，顺路逛免费历史艺术街区大馆。' },
+              { id: 'hk_p3', time: '12:30 - 13:45', name: '中环老字号午餐', detail: '推荐：一乐烧鹅、九记牛腩或胜香园番茄面。' },
+              { id: 'hk_p4', time: '13:45 - 15:45', name: '山顶缆车登太平山顶（凌霄阁）', detail: '俯瞰维港全景，建议提前线上买票免现场排长队。' },
+              { id: 'hk_p5', time: '15:45 - 17:00', name: '下山逛 IFC / 买蛋挞曲奇手信', detail: '可打卡 Bakehouse 蛋挞或珍妮曲奇。' },
+              { id: 'hk_p6', time: '17:15 - 18:15', name: '过海返程启德码头登船', detail: '港岛回九龙东需过海，请提前出发防堵车。', warn: true }
+            ]
+          }
+        }
+      },
+      nt: {
+        panelId: 'nt_tips',
+        checkedKey: 'ntChecked',
+        routeUiKey: 'ntRoute',
+        title: '越南芽庄 · 海岸度假一日游',
+        date: '12月28日（周一）· D4',
+        port: '越南金兰国际港',
+        dockTime: '09:00 抵港 / 20:00 离港',
+        backAlert: '最晚 17:30 从芽庄市区返程，19:00 截止登船（以船上时间为准）',
+        accent: 'from-teal-600 to-emerald-500',
+        panelTitle: '🪪 下船必带三件套与金兰港避坑（点击可收起）',
+        panelItems: [
+          '<strong>下船必带三件套：</strong>护照首页A4复印件 + 船方发的<strong>越南入境卡</strong> + 本人房卡。',
+          '<strong>时差提醒：</strong>越南时间比北京时间<strong>慢 1 小时</strong>，所有登船截止时间务必以船上通知为准！',
+          '<strong>金兰港接驳：</strong>距芽庄市区约 <strong>1 小时车程</strong>，下船须先坐港口<strong>免费接驳车出闸</strong>，再换乘包车或 <strong>Grab</strong> 打车（建议提前下载 Grab）。',
+          '<strong>风俗提醒：</strong>进占婆塔、大教堂须穿着端庄（禁短裤露肩拖鞋）；当地习俗忌三人合影。'
+        ],
+        routes: {
+          classic: {
+            label: '占婆塔 + 大教堂 + 海滩经典线',
+            stops: [
+              { id: 'nt_c1', time: '09:30 - 10:45', name: '通关 → 港口免费接驳车 → 乘车赴市区', detail: '单程约 1 小时，沿途欣赏越南滨海公路。' },
+              { id: 'nt_c2', time: '10:45 - 12:00', name: '婆那加占婆塔', detail: '千年红砖古迹俯瞰渔港；注意过膝着装要求。' },
+              { id: 'nt_c3', time: '12:00 - 13:30', name: '芽庄地道午餐', detail: '推荐：牛肉河粉 Pho Hong、瓦片烤肉、春卷 + 冰滴漏/椰子咖啡。' },
+              { id: 'nt_c4', time: '13:30 - 14:30', name: '芽庄大教堂', detail: '哥特式石头教堂与彩色玻璃窗，留意教堂午休时间。' },
+              { id: 'nt_c5', time: '14:30 - 16:00', name: '五指岩 / 芽庄海滩与沉香塔', detail: '海边巨石露台喝咖啡听海，或在海滩漫步拍照。' },
+              { id: 'nt_c6', time: '16:00 - 17:15', name: '市区超市买腰果、咖啡手信', detail: '注意勿购买生鲜水果带回邮轮。' },
+              { id: 'nt_c7', time: '17:15 - 18:45', name: '准时发车返回金兰港登船', detail: '预留 1 小时车程与过关时间，确保 19:00 前登船。', warn: true }
+            ]
+          },
+          mudbath: {
+            label: '占婆塔 + I-Resort 矿泥浴松弛线',
+            stops: [
+              { id: 'nt_m1', time: '09:30 - 10:45', name: '通关 → 港口接驳车 → 乘车赴市区', detail: '坐免费接驳车出闸后，换乘包车或 Grab 进城。' },
+              { id: 'nt_m2', time: '10:45 - 11:45', name: '打卡婆那加占婆塔', detail: '上午光线柔和人少，适合拍照。' },
+              { id: 'nt_m3', time: '11:45 - 13:15', name: '海边海鲜午餐 / 越式河粉法棍', detail: '品尝鲜活海鲜或地道法棍 Banh Mi。' },
+              { id: 'nt_m4', time: '13:15 - 15:45', name: 'I-Resort 热矿泥浴 & 温泉水疗', detail: '记得自带泳衣！体验芽庄招牌泥浆浴、温泉与水疗池。' },
+              { id: 'nt_m5', time: '15:45 - 17:00', name: 'Cong Caphe 椰子咖啡 / 买伴手礼', detail: '小憩喝咖啡，顺路买腰果与 G7 咖啡。' },
+              { id: 'nt_m6', time: '17:15 - 18:45', name: '准时启程返回金兰港登船', detail: '留足 1 小时返程路途，确保 19:00 前稳妥登船。', warn: true }
+            ]
+          }
+        }
+      }
+    };
+
+    // 默认完整状态结构
+    function createDefaultState() {
+      return {
+        checked: {},
+        deletedIds: [],
+        customItems: [],
+        hkChecked: {},
+        ntChecked: {},
+        ui: {
+          activeTab: 'packing',
+          activeFilter: 'all',
+          searchQuery: '',
+          collapsedCategories: {},
+          collapsedPanels: {},
+          hkRoute: 'classic',
+          ntRoute: 'classic',
+          addModalMode: 'single',
+          addModalCat: 'docs'
+        }
+      };
+    }
+
+    let state = createDefaultState();
+    let openSwipeId = null;
+    let undoCallback = null;
+    let toastTimer = null;
+    let savedScrollY = 0;
+    let isBodyLocked = false;
+
+    // 安全加载并向后兼容旧版 adora_flora_v3_state 数据
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return;
+
+        // 兼容旧版 checkedIds 与新版 checked
+        if (p.checked && typeof p.checked === 'object') {
+          state.checked = { ...p.checked };
+        } else if (p.checkedIds && typeof p.checkedIds === 'object') {
+          state.checked = { ...p.checkedIds };
+        }
+
+        // 兼容旧版对象型 deletedIds 与新版数组型 deletedIds
+        if (Array.isArray(p.deletedIds)) {
+          state.deletedIds = [...new Set(p.deletedIds)];
+        } else if (p.deletedIds && typeof p.deletedIds === 'object') {
+          state.deletedIds = Object.keys(p.deletedIds).filter(k => p.deletedIds[k]);
+        }
+
+        // 兼容旧版 customItems.category 与新版 customItems.cat
+        if (Array.isArray(p.customItems)) {
+          state.customItems = p.customItems.map(item => ({
+            id: String(item.id || ('custom_' + Date.now())),
+            cat: item.cat || (item.category === 'clothing' ? 'clothes' : (item.category === 'daily' ? 'health' : item.category)) || 'docs',
+            name: String(item.name || ''),
+            note: String(item.note || ''),
+            must: !!item.must,
+            isCustom: true
+          })).filter(i => i.name);
+        }
+
+        // 兼容旧版 checkedStops 与新版 hkChecked / ntChecked
+        if (p.hkChecked && typeof p.hkChecked === 'object') state.hkChecked = { ...p.hkChecked };
+        if (p.ntChecked && typeof p.ntChecked === 'object') state.ntChecked = { ...p.ntChecked };
+        if (p.checkedStops && typeof p.checkedStops === 'object') {
+          Object.keys(p.checkedStops).forEach(k => {
+            if (!p.checkedStops[k]) return;
+            if (k.startsWith('hk_')) state.hkChecked[k] = true;
+            if (k.startsWith('nt_')) state.ntChecked[k] = true;
+          });
+        }
+
+        // 恢复 UI 状态（深合并默认值）
+        if (p.ui && typeof p.ui === 'object') {
+          state.ui = {
+            ...state.ui,
+            ...p.ui,
+            collapsedCategories: { ...(p.ui.collapsedCategories || {}) },
+            collapsedPanels: { ...(p.ui.collapsedPanels || {}) }
+          };
+        } else if (p.collapsedCats && typeof p.collapsedCats === 'object') {
+          state.ui.collapsedCategories = { ...p.collapsedCats };
+        }
+      } catch (err) {
+        console.warn('本地状态读取失败，使用默认状态:', err);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('本地状态保存失败:', err);
+      }
+    }
+
+    function getAllItems() {
+      const delSet = new Set(state.deletedIds);
+      const visibleDefaults = DEFAULT_ITEMS.filter(i => !delSet.has(i.id));
+      return [...visibleDefaults, ...state.customItems];
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==================== 弹窗防滚动穿透锁 ====================
+    function lockBodyScroll() {
+      if (isBodyLocked) return;
+      savedScrollY = window.scrollY || window.pageYOffset || 0;
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${savedScrollY}px`;
+      document.body.style.left = '0';
+      document.body.style.right = '0';
+      document.body.style.width = '100%';
+      document.body.style.overflow = 'hidden';
+      isBodyLocked = true;
+    }
+
+    function unlockBodyScroll() {
+      if (!isBodyLocked) return;
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.left = '';
+      document.body.style.right = '';
+      document.body.style.width = '';
+      document.body.style.overflow = '';
+      isBodyLocked = false;
+      window.scrollTo(0, savedScrollY);
+    }
+
+    // 拦截遮罩层触摸滑动，防止透传到底层页面
+    function attachModalTouchGuard(overlayEl) {
+      overlayEl.addEventListener('touchmove', e => {
+        const modalBody = e.target.closest('.modal-body');
+        if (!modalBody) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        // 内容不足以滚动时也阻止穿透
+        if (modalBody.scrollHeight <= modalBody.clientHeight) {
+          if (e.cancelable) e.preventDefault();
+        }
+      }, { passive: false });
+    }
+
+    // ==================== Toast 轻提示 ====================
+    function showToast(msg, onUndo = null) {
+      const el = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      const undoBtn = document.getElementById('toast-undo');
+
+      clearTimeout(toastTimer);
+      msgEl.textContent = msg;
+      undoCallback = typeof onUndo === 'function' ? onUndo : null;
+
+      if (undoCallback) {
+        undoBtn.classList.remove('hidden');
+        el.classList.remove('pointer-events-none');
+      } else {
+        undoBtn.classList.add('hidden');
+        el.classList.add('pointer-events-none');
+      }
+
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+        el.classList.add('pointer-events-none');
+        undoCallback = null;
+      }, undoCallback ? 4000 : 2200);
+    }
+
+    function copyText(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`已复制领队电话：${text}`);
+      } catch (err) {
+        showToast('复制失败，请手动拨打 18177403030');
+      }
+    }
+
+    // ==================== 可折叠信息面板状态同步 ====================
+    function applyPanelState(panelId) {
+      const isCollapsed = !!state.ui.collapsedPanels[panelId];
+      const body = document.querySelector(`[data-panel-body="${panelId}"]`);
+      const chevron = document.querySelector(`[data-panel-chevron="${panelId}"]`);
+      const btn = document.querySelector(`[data-panel-toggle="${panelId}"]`);
+      if (body) body.classList.toggle('hidden', isCollapsed);
+      if (chevron) chevron.classList.toggle('rotate-180', !isCollapsed);
+      if (btn) btn.setAttribute('aria-expanded', String(!isCollapsed));
+    }
+
+    function togglePanel(panelId) {
+      state.ui.collapsedPanels[panelId] = !state.ui.collapsedPanels[panelId];
+      saveState();
+      applyPanelState(panelId);
+    }
+
+    // ==================== 携带清单渲染 ====================
+    function updateProgress() {
+      const all = getAllItems();
+      const total = all.length;
+      const done = all.filter(i => !!state.checked[i.id]).length;
+      const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+
+      const mustItems = all.filter(i => !!i.must);
+      const mustDone = mustItems.filter(i => !!state.checked[i.id]).length;
+
+      document.getElementById('progress-text').textContent = `已带 ${done} / ${total} 项`;
+      document.getElementById('progress-percent').textContent = `${percent}%`;
+      document.getElementById('progress-bar').style.width = `${percent}%`;
+
+      const mustBadge = document.getElementById('must-progress-badge');
+      if (mustItems.length > 0 && mustDone === mustItems.length) {
+        mustBadge.textContent = `⭐ 必带已齐 (${mustDone}/${mustItems.length})`;
+        mustBadge.className = 'text-[11px] sm:text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200';
+      } else {
+        mustBadge.textContent = `⭐ 必带 ${mustDone}/${mustItems.length}`;
+        mustBadge.className = 'text-[11px] sm:text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+      }
+    }
+
+    function matchesFilter(item) {
+      const isChecked = !!state.checked[item.id];
+      const f = state.ui.activeFilter;
+      if (f === 'unchecked' && isChecked) return false;
+      if (f === 'checked' && !isChecked) return false;
+      if (f === 'must' && !item.must) return false;
+
+      const kw = (state.ui.searchQuery || '').trim().toLowerCase();
+      if (kw) {
+        const inName = item.name.toLowerCase().includes(kw);
+        const inNote = (item.note || '').toLowerCase().includes(kw);
+        if (!inName && !inNote) return false;
+      }
+      return true;
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('checklist-container');
+      const emptyState = document.getElementById('empty-state');
+      const allItems = getAllItems();
+      const hasSearch = !!(state.ui.searchQuery || '').trim();
+
+      let html = '';
+      let visibleTotal = 0;
+
+      CATEGORIES.forEach(cat => {
+        const catItems = allItems.filter(i => i.cat === cat.id);
+        const visibleItems = catItems.filter(matchesFilter);
+        if (visibleItems.length === 0) return;
+        visibleTotal += visibleItems.length;
+
+        const doneCount = catItems.filter(i => !!state.checked[i.id]).length;
+        const allDone = catItems.length > 0 && doneCount === catItems.length;
+        const isCollapsed = !!state.ui.collapsedCategories[cat.id] && !hasSearch;
+
+        const cardBorder = cat.highlight ? 'border-amber-300/90' : 'border-slate-200/80';
+        const headerBg = cat.highlight ? 'bg-amber-50/70 hover:bg-amber-50' : 'hover:bg-slate-50';
+        const badgeCls = allDone
+          ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+          : (cat.highlight ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-ocean-50 text-ocean-800 border-ocean-200/70');
+
+        html += `
+          <section class="bg-white rounded-2xl shadow-sm border ${cardBorder} overflow-hidden">
+            <button type="button" data-toggle-cat="${cat.id}" class="w-full px-4 py-3.5 flex items-center justify-between text-left transition ${headerBg}" aria-expanded="${!isCollapsed}">
+              <div class="min-w-0">
+                <h2 class="text-sm sm:text-base font-bold text-slate-800 truncate">${escapeHtml(cat.title)}</h2>
+                <p class="text-[11px] sm:text-xs ${cat.highlight ? 'text-amber-700 font-medium' : 'text-slate-400'} truncate mt-0.5">${escapeHtml(cat.subtitle)}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 ml-2">
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${badgeCls}">${doneCount}/${catItems.length}</span>
+                <svg class="w-4 h-4 text-slate-400 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-180'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </button>
+            <div class="${isCollapsed ? 'hidden' : 'divide-y divide-slate-100'} border-t border-slate-100">
+        `;
+
+        visibleItems.forEach(item => {
+          const isChecked = !!state.checked[item.id];
+          const isOpen = openSwipeId === item.id;
+          const checkCls = isChecked ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 text-transparent';
+
+          html += `
+            <div class="swipe-wrapper ${isOpen ? 'is-open' : ''}">
+              <button
+                type="button"
+                data-delete-id="${item.id}"
+                class="swipe-delete-btn absolute inset-y-0 right-0 w-20 bg-rose-500 hover:bg-rose-600 active:bg-rose-700 text-white text-xs font-semibold flex flex-col items-center justify-center gap-0.5"
+                aria-label="删除此物品"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span>删除</span>
+              </button>
+
+              <div
+                data-item-id="${item.id}"
+                style="transform: translateX(${isOpen ? -80 : 0}px);"
+                class="item-front ${isChecked ? 'is-checked' : ''} px-4 py-3.5 flex items-start gap-3 cursor-pointer"
+              >
+                <div class="pt-0.5 shrink-0">
+                  <div class="check-bounce w-6 h-6 rounded-lg border-2 flex items-center justify-center ${checkCls}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="flex-1 min-w-0 ${isChecked ? 'opacity-60' : ''}">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-sm sm:text-[15px] font-semibold leading-snug ${isChecked ? 'line-through text-slate-400' : 'text-slate-800'}">
+                      ${escapeHtml(item.name)}
+                    </span>
+                    ${item.must ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-rose-100 text-rose-700 border border-rose-200">必带</span>' : ''}
+                    ${item.isCustom ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-emerald-100 text-emerald-700 border border-emerald-200">自定义</span>' : ''}
+                  </div>
+                  ${item.note ? `<p class="text-xs sm:text-[13px] mt-1 leading-relaxed ${isChecked ? 'text-slate-400' : 'text-slate-500'}">${escapeHtml(item.note)}</p>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        html += `</div></section>`;
+      });
+
+      container.innerHTML = html;
+
+      if (visibleTotal === 0) {
+        emptyState.classList.remove('hidden');
+        if (state.ui.activeFilter === 'unchecked' && !hasSearch) {
+          document.getElementById('empty-state-title').textContent = '太棒了！所有物品都已打包完毕';
+          document.getElementById('empty-state-desc').textContent = '祝你爱达·花城号海上假期玩得开心 🚢';
+        } else {
+          document.getElementById('empty-state-title').textContent = '没有找到匹配的物品';
+          document.getElementById('empty-state-desc').textContent = '试试切换筛选条件或清空搜索关键词';
+        }
+      } else {
+        emptyState.classList.add('hidden');
+      }
+
+      updateProgress();
+    }
+
+    // ==================== 香港 & 芽庄计划渲染 ====================
+    function renderTravelPlan(destKey) {
+      const plan = TRAVEL_PLANS[destKey];
+      const container = document.getElementById(`view-${destKey}`);
+      if (!plan || !container) return;
+
+      const checkedMap = state[plan.checkedKey];
+      const routeKey = state.ui[plan.routeUiKey] || Object.keys(plan.routes)[0];
+      const currentRoute = plan.routes[routeKey] || Object.values(plan.routes)[0];
+      const doneCount = currentRoute.stops.filter(s => !!checkedMap[s.id]).length;
+      const totalCount = currentRoute.stops.length;
+      const percent = totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100);
+      const isPanelCollapsed = !!state.ui.collapsedPanels[plan.panelId];
+
+      const routeTabsHtml = Object.entries(plan.routes).map(([key, r]) => {
+        const active = key === routeKey;
+        return `
+          <button
+            type="button"
+            data-route-dest="${destKey}"
+            data-route-key="${key}"
+            class="flex-1 text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition ${
+              active
+                ? 'bg-ocean-800 text-white border-ocean-800 shadow-sm'
+                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+            }"
+          >
+            ${escapeHtml(r.label)}
+          </button>
+        `;
+      }).join('');
+
+      const stopsHtml = currentRoute.stops.map((stop, idx) => {
+        const isDone = !!checkedMap[stop.id];
+        return `
+          <div
+            data-stop-id="${stop.id}"
+            data-stop-dest="${destKey}"
+            class="relative pl-10 pr-4 py-3.5 cursor-pointer select-none transition ${isDone ? 'bg-slate-50' : 'bg-white hover:bg-ocean-50/40'}"
+          >
+            ${idx < currentRoute.stops.length - 1 ? '<span class="absolute left-[22px] top-9 bottom-0 w-0.5 bg-slate-200"></span>' : ''}
+            <div class="absolute left-3 top-4 w-5 h-5 rounded-full border-2 flex items-center justify-center transition ${
+              isDone
+                ? 'bg-emerald-500 border-emerald-500 text-white'
+                : (stop.warn ? 'bg-rose-50 border-rose-400 text-transparent' : 'bg-white border-ocean-600 text-transparent')
+            }">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <div class="${isDone ? 'opacity-60' : ''}">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="text-xs font-bold text-ocean-800 bg-ocean-50 px-2 py-0.5 rounded-md">${escapeHtml(stop.time)}</span>
+                ${stop.warn ? '<span class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 border border-rose-200">回船红线</span>' : ''}
+              </div>
+              <h4 class="text-sm sm:text-[15px] font-bold ${isDone ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(stop.name)}</h4>
+              <p class="text-xs sm:text-[13px] mt-1 leading-relaxed ${isDone ? 'text-slate-400' : 'text-slate-600'}">${escapeHtml(stop.detail)}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <!-- 靠港概览卡 + 路线打卡进度条 -->
+        <section class="bg-gradient-to-br ${plan.accent} text-white rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-semibold mb-1.5">${escapeHtml(plan.date)}</span>
+              <h2 class="text-lg sm:text-xl font-bold">${escapeHtml(plan.title)}</h2>
+            </div>
+            <span class="shrink-0 px-2.5 py-1 rounded-xl bg-black/20 text-xs font-semibold">
+              ${doneCount}/${totalCount} 站
+            </span>
+          </div>
+          <div class="w-full h-2 bg-white/20 rounded-full overflow-hidden">
+            <div class="h-full bg-white rounded-full transition-all duration-300" style="width: ${percent}%;"></div>
+          </div>
+          <div class="bg-white/15 backdrop-blur-sm rounded-xl p-3 space-y-1.5 text-xs sm:text-[13px]">
+            <div><strong>⚓ 停靠码头：</strong>${escapeHtml(plan.port)}</div>
+            <div><strong>⏱️ 靠港时间：</strong>${escapeHtml(plan.dockTime)}</div>
+            <div class="text-amber-100 font-semibold"><strong>🚨 回船提醒：</strong>${escapeHtml(plan.backAlert)}</div>
+          </div>
+        </section>
+
+        <!-- 可折叠岸上攻略与避坑面板（状态持久化） -->
+        <section class="bg-white rounded-2xl shadow-sm border border-amber-200/90 overflow-hidden">
+          <button
+            type="button"
+            data-panel-toggle="${plan.panelId}"
+            class="w-full px-4 py-3.5 flex items-center justify-between text-left bg-amber-50/70 hover:bg-amber-50 transition"
+            aria-expanded="${!isPanelCollapsed}"
+          >
+            <h3 class="text-sm sm:text-base font-bold text-amber-950 pr-2">${escapeHtml(plan.panelTitle)}</h3>
+            <svg data-panel-chevron="${plan.panelId}" class="w-4 h-4 text-amber-700 transition-transform duration-200 shrink-0 ${isPanelCollapsed ? '' : 'rotate-180'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div data-panel-body="${plan.panelId}" class="${isPanelCollapsed ? 'hidden' : ''} px-4 py-3.5 border-t border-amber-100">
+            <ul class="space-y-2 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
+              ${plan.panelItems.map(item => `<li class="flex items-start gap-2"><span class="text-ocean-700 font-bold shrink-0">•</span><span>${item}</span></li>`).join('')}
+            </ul>
+          </div>
+        </section>
+
+        <!-- 路线切换 + 可打卡时间轴 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="p-4 border-b border-slate-100 space-y-3">
+            <h3 class="text-sm sm:text-base font-bold text-slate-800">🗺️ 路线方案（点击节点打卡）</h3>
+            <div class="flex flex-col sm:flex-row gap-2">${routeTabsHtml}</div>
+          </div>
+          <div class="divide-y divide-slate-100">${stopsHtml}</div>
+        </section>
+      `;
+    }
+
+    // ==================== Tab 切换与 UI 状态恢复 ====================
+    function applyActiveTab(tabName, shouldSave = true, shouldScrollTop = false) {
+      const valid = ['packing', 'hk', 'nt'].includes(tabName) ? tabName : 'packing';
+      state.ui.activeTab = valid;
+      if (shouldSave) saveState();
+      closeOpenSwipe();
+
+      ['packing', 'hk', 'nt'].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== valid);
+      });
+
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const active = btn.getAttribute('data-main-tab') === valid;
+        btn.className = active
+          ? 'main-tab py-2.5 px-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1 bg-ocean-800 text-white shadow-sm'
+          : 'main-tab py-2.5 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-slate-100';
+      });
+
+      if (valid === 'hk' || valid === 'nt') renderTravelPlan(valid);
+      if (shouldScrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function applyFilterUI() {
+      document.querySelectorAll('.filter-tab').forEach(b => {
+        const active = b.getAttribute('data-filter') === state.ui.activeFilter;
+        b.className = active
+          ? 'filter-tab shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition bg-ocean-800 text-white shadow-sm'
+          : 'filter-tab shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition bg-slate-100 text-slate-600 hover:bg-slate-200';
+      });
+    }
+
+    function parseBatchLines(rawText) {
+      return rawText
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(line => {
+          const match = line.match(/^(.+?)\s*(?:[：:]|\s+-\s+)\s*(.+)$/);
+          if (match) {
+            return { name: match[1].trim().slice(0, 60), note: match[2].trim().slice(0, 120) };
+          }
+          return { name: line.slice(0, 60), note: '' };
+        });
+    }
+
+    function deleteItemById(delId) {
+      const customIdx = state.customItems.findIndex(i => i.id === delId);
+      const wasChecked = !!state.checked[delId];
+      let removedName = '';
+      let restoreFn = null;
+
+      if (customIdx !== -1) {
+        const [removed] = state.customItems.splice(customIdx, 1);
+        removedName = removed.name;
+        delete state.checked[delId];
+        restoreFn = () => {
+          state.customItems.splice(customIdx, 0, removed);
+          if (wasChecked) state.checked[delId] = true;
+          saveState();
+          renderChecklist();
+          showToast(`已恢复「${removedName}」`);
+        };
+      } else {
+        const def = DEFAULT_ITEMS.find(i => i.id === delId);
+        if (!def) return;
+        removedName = def.name;
+        if (!state.deletedIds.includes(delId)) state.deletedIds.push(delId);
+        delete state.checked[delId];
+        restoreFn = () => {
+          state.deletedIds = state.deletedIds.filter(id => id !== delId);
+          if (wasChecked) state.checked[delId] = true;
+          saveState();
+          renderChecklist();
+          showToast(`已恢复「${removedName}」`);
+        };
+      }
+
+      if (openSwipeId === delId) openSwipeId = null;
+      saveState();
+      renderChecklist();
+      showToast(`已删除「${removedName}」`, restoreFn);
+    }
+
+    function closeOpenSwipe() {
+      if (!openSwipeId) return;
+      const openRow = document.querySelector(`.item-front[data-item-id="${openSwipeId}"]`);
+      if (openRow) {
+        openRow.style.transform = 'translateX(0px)';
+        const wrapper = openRow.closest('.swipe-wrapper');
+        if (wrapper) {
+          wrapper.classList.remove('is-open', 'is-swiping');
+        }
+      }
+      openSwipeId = null;
+    }
+
+    function populateCategorySelect() {
+      const select = document.getElementById('new-item-category');
+      select.innerHTML = CATEGORIES.map(cat => `<option value="${cat.id}">${cat.title}</option>`).join('');
+      select.value = state.ui.addModalCat || 'docs';
+    }
+
+    // ==================== 绑定事件 ====================
+    function bindEvents() {
+      document.getElementById('btn-copy-phone').addEventListener('click', () => copyText('18177403030'));
+
+      document.getElementById('toast-undo').addEventListener('click', () => {
+        if (typeof undoCallback === 'function') {
+          const fn = undoCallback;
+          undoCallback = null;
+          fn();
+        }
+      });
+
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        btn.addEventListener('click', () => applyActiveTab(btn.getAttribute('data-main-tab'), true, true));
+      });
+
+      // 全局代理：所有可折叠信息面板（含清单警告卡、香港与芽庄攻略卡）
+      document.addEventListener('click', e => {
+        const panelBtn = e.target.closest('[data-panel-toggle]');
+        if (panelBtn) {
+          togglePanel(panelBtn.getAttribute('data-panel-toggle'));
+          return;
+        }
+        // 点击外部自动收起已滑开的删除项
+        if (openSwipeId && !e.target.closest('.swipe-wrapper')) {
+          closeOpenSwipe();
+        }
+      });
+
+      // ==================== 严格手势防冲突左滑删除 ====================
+      const container = document.getElementById('checklist-container');
+      const SWIPE_WIDTH = 80;
+      let swipeRow = null, swipeItemId = null;
+      let startX = 0, startY = 0, startOffset = 0, currentOffset = 0;
+      let gestureLock = null; // null | 'horizontal' | 'vertical'
+      let suppressClick = false;
+
+      function onSwipeStart(cx, cy, target) {
+        const row = target.closest('.item-front');
+        if (!row) return;
+        const id = row.getAttribute('data-item-id');
+        if (openSwipeId && openSwipeId !== id) closeOpenSwipe();
+        swipeRow = row;
+        swipeItemId = id;
+        startX = cx;
+        startY = cy;
+        startOffset = openSwipeId === id ? -SWIPE_WIDTH : 0;
+        currentOffset = startOffset;
+        gestureLock = null;
+      }
+
+      function onSwipeMove(cx, cy, e) {
+        if (!swipeRow || gestureLock === 'vertical') return;
+        const dx = cx - startX;
+        const dy = cy - startY;
+
+        if (!gestureLock) {
+          // 纵向先超过 10px，立即锁死为竖向滚动，绝不抖动
+          if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+            gestureLock = 'vertical';
+            swipeRow = null;
+            return;
+          }
+          // 必须横向位移 > 15px 且 > 纵向 1.5 倍才触发左滑
+          if (Math.abs(dx) > 15 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            if (startOffset < 0 || dx < -15) {
+              gestureLock = 'horizontal';
+              swipeRow.classList.add('swiping');
+              const wrapper = swipeRow.closest('.swipe-wrapper');
+              if (wrapper) wrapper.classList.add('is-swiping');
+            } else {
+              gestureLock = 'vertical';
+              swipeRow = null;
+              return;
+            }
+          } else {
+            return;
+          }
+        }
+
+        if (gestureLock === 'horizontal') {
+          if (e && e.cancelable) e.preventDefault();
+          currentOffset = Math.max(-SWIPE_WIDTH - 12, Math.min(0, startOffset + dx));
+          swipeRow.style.transform = `translateX(${currentOffset}px)`;
+        }
+      }
+
+      function onSwipeEnd() {
+        if (!swipeRow) return;
+        swipeRow.classList.remove('swiping');
+        const wrapper = swipeRow.closest('.swipe-wrapper');
+        if (wrapper) wrapper.classList.remove('is-swiping');
+
+        if (gestureLock === 'horizontal') {
+          suppressClick = true;
+          setTimeout(() => { suppressClick = false; }, 120);
+          if (currentOffset <= -SWIPE_WIDTH / 2) {
+            swipeRow.style.transform = `translateX(-${SWIPE_WIDTH}px)`;
+            if (wrapper) wrapper.classList.add('is-open');
+            openSwipeId = swipeItemId;
+          } else {
+            swipeRow.style.transform = 'translateX(0px)';
+            if (wrapper) wrapper.classList.remove('is-open');
+            if (openSwipeId === swipeItemId) openSwipeId = null;
+          }
+        }
+        swipeRow = null;
+        swipeItemId = null;
+        gestureLock = null;
+      }
+
+      container.addEventListener('touchstart', e => { if (e.touches.length === 1) onSwipeStart(e.touches[0].clientX, e.touches[0].clientY, e.target); }, { passive: true });
+      container.addEventListener('touchmove', e => { if (e.touches.length === 1) onSwipeMove(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
+      container.addEventListener('touchend', onSwipeEnd);
+      container.addEventListener('touchcancel', onSwipeEnd);
+
+      container.addEventListener('mousedown', e => { if (e.button === 0) onSwipeStart(e.clientX, e.clientY, e.target); });
+      window.addEventListener('mousemove', e => onSwipeMove(e.clientX, e.clientY, e));
+      window.addEventListener('mouseup', onSwipeEnd);
+
+      // 清单点击代理
+      container.addEventListener('click', e => {
+        if (suppressClick) return;
+        const delBtn = e.target.closest('[data-delete-id]');
+        if (delBtn) {
+          e.stopPropagation();
+          deleteItemById(delBtn.getAttribute('data-delete-id'));
+          return;
+        }
+        const catBtn = e.target.closest('[data-toggle-cat]');
+        if (catBtn) {
+          closeOpenSwipe();
+          const catId = catBtn.getAttribute('data-toggle-cat');
+          state.ui.collapsedCategories[catId] = !state.ui.collapsedCategories[catId];
+          saveState();
+          renderChecklist();
+          return;
+        }
+        const row = e.target.closest('.item-front');
+        if (row) {
+          // 若当前有展开的删除键，点击先收起，不误触勾选
+          if (openSwipeId) {
+            closeOpenSwipe();
+            return;
+          }
+          const id = row.getAttribute('data-item-id');
+          if (state.checked[id]) delete state.checked[id];
+          else state.checked[id] = true;
+          saveState();
+          renderChecklist();
+        }
+      });
+
+      // 筛选胶囊（持久化）
+      document.querySelectorAll('.filter-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closeOpenSwipe();
+          state.ui.activeFilter = btn.getAttribute('data-filter');
+          saveState();
+          applyFilterUI();
+          renderChecklist();
+        });
+      });
+
+      // 搜索框（持久化 + 一键清空）
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search');
+      searchInput.addEventListener('input', () => {
+        state.ui.searchQuery = searchInput.value;
+        clearSearchBtn.classList.toggle('hidden', !state.ui.searchQuery.trim());
+        saveState();
+        renderChecklist();
+      });
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        state.ui.searchQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        saveState();
+        renderChecklist();
+        searchInput.focus();
+      });
+
+      // 香港 & 芽庄攻略交互（路线切换与节点打卡持久化）
+      ['view-hk', 'view-nt'].forEach(viewId => {
+        document.getElementById(viewId).addEventListener('click', e => {
+          const routeBtn = e.target.closest('[data-route-dest]');
+          if (routeBtn) {
+            const dest = routeBtn.getAttribute('data-route-dest');
+            const plan = TRAVEL_PLANS[dest];
+            state.ui[plan.routeUiKey] = routeBtn.getAttribute('data-route-key');
+            saveState();
+            renderTravelPlan(dest);
+            return;
+          }
+          const stopEl = e.target.closest('[data-stop-id]');
+          if (stopEl) {
+            const stopId = stopEl.getAttribute('data-stop-id');
+            const dest = stopEl.getAttribute('data-stop-dest');
+            const plan = TRAVEL_PLANS[dest];
+            if (state[plan.checkedKey][stopId]) delete state[plan.checkedKey][stopId];
+            else state[plan.checkedKey][stopId] = true;
+            saveState();
+            renderTravelPlan(dest);
+          }
+        });
+      });
+
+      // ==================== 添加弹窗 ====================
+      const addModal = document.getElementById('add-modal');
+      const catSelect = document.getElementById('new-item-category');
+      const singleFields = document.getElementById('single-add-fields');
+      const batchFields = document.getElementById('batch-add-fields');
+      const singleNameInput = document.getElementById('new-item-name');
+      const batchInput = document.getElementById('batch-items-input');
+      const batchCountBadge = document.getElementById('batch-count-badge');
+      const submitAddBtn = document.getElementById('btn-submit-add');
+
+      attachModalTouchGuard(addModal);
+
+      const updateBatchCount = () => {
+        const count = parseBatchLines(batchInput.value).length;
+        batchCountBadge.textContent = `已识别 ${count} 项`;
+        if (state.ui.addModalMode === 'batch') {
+          submitAddBtn.textContent = count > 0 ? `批量添加 (${count}项)` : '确认添加';
+        }
+      };
+
+      const setAddMode = (mode, shouldSave = true) => {
+        state.ui.addModalMode = mode === 'batch' ? 'batch' : 'single';
+        if (shouldSave) saveState();
+        document.querySelectorAll('.add-mode-tab').forEach(tab => {
+          const active = tab.getAttribute('data-add-mode') === state.ui.addModalMode;
+          tab.className = active
+            ? 'add-mode-tab py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-ocean-800 shadow-sm'
+            : 'add-mode-tab py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-500 hover:text-slate-700';
+        });
+        if (state.ui.addModalMode === 'single') {
+          singleFields.classList.remove('hidden');
+          batchFields.classList.add('hidden');
+          singleNameInput.required = true;
+          batchInput.required = false;
+          submitAddBtn.textContent = '确认添加';
+        } else {
+          singleFields.classList.add('hidden');
+          batchFields.classList.remove('hidden');
+          singleNameInput.required = false;
+          batchInput.required = true;
+          updateBatchCount();
+        }
+      };
+
+      document.querySelectorAll('.add-mode-tab').forEach(tab => {
+        tab.addEventListener('click', () => setAddMode(tab.getAttribute('data-add-mode'), true));
+      });
+      catSelect.addEventListener('change', () => {
+        state.ui.addModalCat = catSelect.value;
+        saveState();
+      });
+      batchInput.addEventListener('input', updateBatchCount);
+
+      const openAddModal = () => {
+        closeOpenSwipe();
+        catSelect.value = state.ui.addModalCat || 'docs';
+        setAddMode(state.ui.addModalMode, false);
+        addModal.classList.remove('hidden');
+        lockBodyScroll();
+      };
+      const closeAddModal = () => {
+        addModal.classList.add('hidden');
+        unlockBodyScroll();
+        document.getElementById('add-item-form').reset();
+        catSelect.value = state.ui.addModalCat || 'docs';
+        updateBatchCount();
+      };
+
+      document.getElementById('btn-open-add').addEventListener('click', openAddModal);
+      document.getElementById('btn-close-add').addEventListener('click', closeAddModal);
+      document.getElementById('btn-cancel-add').addEventListener('click', closeAddModal);
+      addModal.addEventListener('click', e => { if (e.target === addModal) closeAddModal(); });
+
+      document.getElementById('add-item-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const cat = catSelect.value;
+        const must = document.getElementById('new-item-must').checked;
+        state.ui.addModalCat = cat;
+
+        if (state.ui.addModalMode === 'single') {
+          const name = singleNameInput.value.trim();
+          const note = document.getElementById('new-item-note').value.trim();
+          if (!name) return;
+          state.customItems.push({ id: 'custom_' + Date.now(), cat, name, note, must, isCustom: true });
+          state.ui.collapsedCategories[cat] = false;
+          saveState();
+          closeAddModal();
+          renderChecklist();
+          showToast(`已添加「${name}」`);
+        } else {
+          const entries = parseBatchLines(batchInput.value);
+          if (entries.length === 0) return;
+          const now = Date.now();
+          entries.forEach((entry, idx) => {
+            state.customItems.push({ id: `custom_${now}_${idx}`, cat, name: entry.name, note: entry.note, must, isCustom: true });
+          });
+          state.ui.collapsedCategories[cat] = false;
+          saveState();
+          closeAddModal();
+          renderChecklist();
+          showToast(`已批量添加 ${entries.length} 项物品`);
+        }
+      });
+
+      // ==================== 重置弹窗 ====================
+      const resetModal = document.getElementById('reset-modal');
+      attachModalTouchGuard(resetModal);
+
+      const openResetModal = () => {
+        closeOpenSwipe();
+        resetModal.classList.remove('hidden');
+        lockBodyScroll();
+      };
+      const closeResetModal = () => {
+        resetModal.classList.add('hidden');
+        unlockBodyScroll();
+      };
+
+      document.getElementById('btn-reset-trigger').addEventListener('click', openResetModal);
+      document.getElementById('btn-close-reset').addEventListener('click', closeResetModal);
+      document.getElementById('btn-cancel-reset').addEventListener('click', closeResetModal);
+      resetModal.addEventListener('click', e => { if (e.target === resetModal) closeResetModal(); });
+
+      document.getElementById('btn-reset-checks').addEventListener('click', () => {
+        state.checked = {};
+        saveState();
+        closeResetModal();
+        renderChecklist();
+        showToast('已清空所有勾选进度');
+      });
+      document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+        state.checked = {};
+        state.deletedIds = [];
+        saveState();
+        closeResetModal();
+        renderChecklist();
+        showToast('已恢复默认清单（含已删除项）');
+      });
+
+      // Escape 键关闭弹窗
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        if (!addModal.classList.contains('hidden')) closeAddModal();
+        else if (!resetModal.classList.contains('hidden')) closeResetModal();
+      });
+    }
+
+    // ==================== 初始化启动 ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      populateCategorySelect();
+
+      // 还原搜索框与筛选状态
+      const searchInput = document.getElementById('search-input');
+      searchInput.value = state.ui.searchQuery || '';
+      document.getElementById('clear-search').classList.toggle('hidden', !searchInput.value.trim());
+      applyFilterUI();
+
+      // 还原所有可折叠面板状态
+      applyPanelState('packing_rules');
+
+      bindEvents();
+      renderChecklist();
+      renderTravelPlan('hk');
+      renderTravelPlan('nt');
+      applyActiveTab(state.ui.activeTab, false, false);
+    });
+  </script>
+</body>
+</html>
