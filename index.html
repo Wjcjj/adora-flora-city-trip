@@ -216,6 +216,13 @@
       border-width: 3px;
       box-shadow: 0 4px 16px rgba(225, 29, 72, 0.45);
     }
+    .map-pin-shuttle {
+      width: 36px;
+      height: 36px;
+      background-color: #0B2545;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.45), 0 4px 16px rgba(11, 37, 69, 0.48);
+    }
 
     /* 弹窗隔离滚动链 */
     .modal-overlay {
@@ -342,6 +349,31 @@
             </button>
           </div>
         </div>
+        <!-- 接驳车落脚点醒目条（仅在配置了接驳点如芽庄 68 Trần Phú 时显示） -->
+        <div id="planner-shuttle-banner" class="hidden border-t border-sky-100 bg-sky-50/75 px-4 sm:px-5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+            <span class="mt-0.5 sm:mt-0 w-6 h-6 rounded-full bg-maritime-900 text-white text-[12px] font-bold flex items-center justify-center shrink-0 ring-2 ring-sky-300">车</span>
+            <div class="min-w-0 text-[13px] leading-snug">
+              <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span class="font-bold text-maritime-900">接驳车落脚点：</span>
+                <span id="shuttle-banner-address" class="font-bold text-sky-900">68 Trần Phú, Nha Trang</span>
+                <span id="shuttle-banner-area" class="text-slate-600"></span>
+              </div>
+              <p id="shuttle-banner-timing" class="text-[12px] text-slate-600 mt-0.5 tabular"></p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-[13px] shrink-0 pl-8 sm:pl-0">
+            <button id="btn-copy-shuttle" type="button" class="ui-trans px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 text-maritime-900 font-semibold border border-sky-200">
+              复制地址
+            </button>
+            <button type="button" data-focus-place="__shuttle__" class="ui-trans px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 text-slate-700 font-semibold border border-slate-200">
+              地图定位
+            </button>
+            <a id="planner-shuttle-gmap" href="#" target="_blank" rel="noopener noreferrer" class="ui-trans px-2.5 py-1 rounded-lg bg-maritime-900 hover:bg-maritime-800 text-white font-semibold">
+              谷歌导航
+            </a>
+          </div>
+        </div>
         <!-- 展开的避坑与接驳详情 -->
         <div id="port-tips-body" class="hidden border-t border-slate-200 bg-slate-50 px-4 sm:px-5 py-3.5">
           <ul id="port-tips-list" class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-[14px] text-slate-700 leading-relaxed"></ul>
@@ -385,6 +417,7 @@
             <div class="px-4 py-2 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600">
               <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>邮轮码头</span>
+                <span id="legend-shuttle" class="hidden inline-flex items-center gap-1.5 font-semibold text-maritime-900"><span class="w-2.5 h-2.5 rounded-full bg-maritime-900 ring-2 ring-sky-400"></span>接驳点 (68 Trần Phú)</span>
                 <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>景点</span>
                 <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span>美食</span>
                 <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span>商场</span>
@@ -476,7 +509,7 @@
           </div>
           <div class="px-5 py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
             <div class="sm:col-span-3 font-bold text-maritime-900 tabular">D4 · 12.28（周一）</div>
-            <div class="sm:col-span-9 text-slate-700"><strong>越南芽庄（金兰国际港）</strong>：09:00 抵港 / 20:00 离港（越南慢1小时，以船上时间为准）。下船必带三件套：护照首页复印件 + 越南入境卡 + 房卡。港口至市区约 55 分钟，最晚 17:30 返程。</div>
+            <div class="sm:col-span-9 text-slate-700"><strong>越南芽庄（金兰国际港）</strong>：09:00 抵港 / 20:00 离港（越南慢1小时，以船上时间为准）。下船必带三件套：护照首页复印件 + 越南入境卡 + 房卡。乘接驳车约 55 分钟直达市区落脚点 <strong>68 Trần Phú, Nha Trang</strong>（芽庄海滩核心段），建议 17:15 前返回此处候车，最晚 17:30 返港。</div>
           </div>
           <div class="px-5 py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
             <div class="sm:col-span-3 font-bold text-maritime-900 tabular">D5 · 12.29（周二）</div>
@@ -754,8 +787,8 @@
       nt: {
         key: 'nt',
         title: '越南芽庄岸上行程规划',
-        subtitle: '12月28日（周一）· D4 · 09:00 抵港 / 20:00 离港',
-        alert: '回船红线：金兰港距市区约 55 分钟车程，最晚 17:30 启程返港，19:00 截止登船（越南比北京慢1小时，以船上时间为准）',
+        subtitle: '12月28日（周一）· D4 · 09:00 抵港 / 20:00 离港 · 接驳点 68 Trần Phú',
+        alert: '回船红线：建议最晚 17:15 回到 68 Trần Phú 接驳点候车（最晚 17:30 返港，单程约 55 分钟），19:00 截止登船（越南比北京慢1小时，以船上时间为准）',
         port: {
           name: '越南金兰国际港',
           enName: 'Cam Ranh International Port, Vietnam',
@@ -763,46 +796,68 @@
           lng: 109.2235,
           needsGcj: false
         },
+        shuttle: {
+          name: '接驳车落脚点 · 68 Trần Phú',
+          shortName: '68 Trần Phú 接驳点',
+          address: '68 Trần Phú, Nha Trang',
+          enName: '68 Tran Phu, Loc Tho, Nha Trang, Vietnam',
+          area: '芽庄海滩核心段（紧邻沉香塔 / Sailing Club）',
+          lat: 12.2358,
+          lng: 109.1969,
+          oneWayMin: 55,
+          arriveMinute: 10 * 60 + 25,
+          departDeadlineMinute: 17 * 60 + 15,
+          latestBusMinute: 17 * 60 + 30,
+          note: '邮轮接驳车市区上下车点，位于芽庄最繁华的海滨大道 Trần Phú 核心段；步行 1-7 分钟直达芽庄海滩、沉香塔、Sailing Club、NGON Gallery、Galina 泥浆浴与 Vincom Plaza。打 Grab 返程直接搜索 “68 Tran Phu, Nha Trang”。'
+        },
         startMinute: 9 * 60 + 30,    // 09:30 出关坐接驳车出发
         deadlineMinute: 18 * 60 + 45, // 18:45 稳妥回到码头
         roadFactor: 1.24,
-        avgSpeedKmh: 38,             // 含城际滨海公路段与市区段
-        transferOverheadMin: 10,
+        avgSpeedKmh: 26,             // 芽庄市区 Grab / 打车综合时速
+        transferOverheadMin: 8,
         tips: [
           '<strong>下船必带三件套：</strong>护照首页 A4 复印件 + 船方发放的<strong>越南入境卡</strong> + 本人房卡，缺一不可。',
-          '<strong>金兰港交通避坑：</strong>金兰国际港距芽庄市区约 48 公里（单程 50-60 分钟），普通网约车不能直接开到船边，需先坐港口免费接驳车出闸。<strong>强烈推荐提前订全天包车</strong>（司机在闸口举牌等候并全程跟随）；若用 Grab，返程高峰容易被拒单或加价，务必提前 2 小时动身。',
-          '<strong>货币与着装：</strong>越南盾零较多，付款数清位数；进婆那加占婆塔、大教堂、龙山寺须穿过膝裤/裙、禁露肩与拖鞋。',
-          '<strong>伴手礼与海鲜提醒：</strong>乐天玛特一楼提供免费行李寄存与换汇，但<strong>生鲜热带水果严禁带回邮轮</strong>；吃海鲜优先明码标价的正规餐厅或自助。'
+          '<strong>接驳车落脚点（68 Trần Phú）攻略：</strong>金兰国际港乘接驳车约 55 分钟直达市区核心海滨大道 <strong>68 Trần Phú</strong>。下车时务必记清车号、停靠位与末班发车时间，建议最晚 <strong>17:15</strong> 回到此处候车返港。',
+          '<strong>市区打车与步行：</strong>以 68 Trần Phú 为圆心，周边海滩、沉香塔、NGON Gallery、Galina 泥浆浴、Vincom Plaza 均可步行 1-7 分钟直达；去占婆塔、五指岩、I-Resort、乐天玛特建议用 <strong>Grab</strong>（单程约 10-18 分钟，3-8 万越南盾），返程定位搜 <strong>68 Tran Phu</strong>。',
+          '<strong>着装与伴手礼：</strong>越南盾零较多，付款数清位数；进占婆塔、大教堂、龙山寺须穿过膝裤/裙、禁露肩与拖鞋；买伴手礼推荐乐天玛特或步行 3 分钟的 Vincom Plaza（WinMart），<strong>生鲜热带水果严禁带回邮轮</strong>。'
         ],
         presets: [
-          { id: 'nt_classic', label: '古迹海滩经典线', ids: ['nt_ponagar', 'nt_phohong', 'nt_cathedral', 'nt_honchong', 'nt_lotte'] },
-          { id: 'nt_mudbath', label: '占婆塔+泥浆浴松弛线', ids: ['nt_ponagar', 'nt_iresort', 'nt_rainforest', 'nt_lotte', 'nt_thanhsuong'] },
-          { id: 'nt_foodie', label: '海鲜咖啡扫街线', ids: ['nt_beach', 'nt_nemnuong', 'nt_sailing', 'nt_dam', 'nt_ngon', 'nt_lotte'] }
+          { id: 'nt_classic', label: '经典古迹顺游线', ids: ['nt_ponagar', 'nt_honchong', 'nt_phohong', 'nt_cathedral', 'nt_lotte', 'nt_beach'] },
+          { id: 'nt_walk_chill', label: '落脚点步行松弛线', ids: ['nt_beach', 'nt_ngon', 'nt_galina', 'nt_cong', 'nt_vincom'] },
+          { id: 'nt_mudbath', label: '占婆塔+I-Resort泥浆浴', ids: ['nt_ponagar', 'nt_iresort', 'nt_rainforest', 'nt_sailing'] },
+          { id: 'nt_foodie', label: '地道海鲜扫街线', ids: ['nt_banhmi', 'nt_nemnuong', 'nt_dam', 'nt_lotte', 'nt_thanhsuong'] }
         ],
         places: [
-          // 经典景点
-          { id: 'nt_ponagar', name: '婆那加占婆塔', enName: 'Po Nagar Cham Towers Nha Trang', type: 'sight', area: '市区北部·古迹', lat: 12.2653, lng: 109.1956, duration: 55, highlight: '千年红砖印度教古建筑群，高台俯瞰芽庄渔港极出片，入殿须脱鞋且着装过膝。' },
-          { id: 'nt_honchong', name: '钟屿石岬角（五指岩）', enName: 'Hon Chong Promontory Nha Trang', type: 'sight', area: '市区北部·古迹', lat: 12.2738, lng: 109.2054, duration: 55, highlight: '电影《情人》取景地，海岸花岗岩巨石拍浪，山坡咖啡馆看海喝滴漏咖啡很惬意。' },
-          { id: 'nt_cathedral', name: '芽庄大教堂', enName: 'Nha Trang Cathedral', type: 'sight', area: '市中心·海滩', lat: 12.2469, lng: 109.1881, duration: 40, highlight: '法式哥特石砌天主教堂与彩色玻璃花窗，留意午间 11:30-14:00 可能暂停入内。' },
-          { id: 'nt_longson', name: '龙山寺白色大佛', enName: 'Long Son Pagoda Nha Trang', type: 'sight', area: '市中心·海滩', lat: 12.2512, lng: 109.1806, duration: 45, highlight: '攀登百余级台阶瞻仰巨型露天白色坐佛，免费俯瞰芽庄市区与远海全景。' },
-          { id: 'nt_beach', name: '沉香塔 & 芽庄海滩广场', enName: 'Tram Huong Tower Nha Trang', type: 'sight', area: '市中心·海滩', lat: 12.2388, lng: 109.1966, duration: 45, highlight: '芽庄最美绵长椰林白沙滩地标，邮轮官方接驳车通常停靠此片区。' },
+          // 68 Trần Phú 落脚点步行圈（1-8 分钟步行可达）
+          { id: 'nt_beach', name: '沉香塔 & 芽庄海滩广场', enName: 'Tram Huong Tower Nha Trang', type: 'sight', area: '落脚点步行圈', lat: 12.2388, lng: 109.1966, duration: 45, highlight: '距 68 Trần Phú 步行约 5 分钟！芽庄最美绵长椰林白沙滩地标，适合刚下车热身或傍晚回落脚点前顺路看海。' },
+          { id: 'nt_sailing', name: 'Sailing Club 海滩餐厅咖啡', enName: 'Sailing Club Nha Trang', type: 'relax', area: '落脚点步行圈', lat: 12.2352, lng: 109.1972, duration: 60, highlight: '就在 68 Trần Phú 隔壁（步行 1 分钟）！直面沙滩海浪的度假地标，喝冰椰子吹海风等返程接驳车零焦虑。' },
+          { id: 'nt_ngon', name: 'NGON Gallery 龙虾海鲜自助', enName: 'NGON Gallery Nha Trang', type: 'food', area: '落脚点步行圈', lat: 12.2362, lng: 109.1969, duration: 85, highlight: '位于 62 Trần Phú（Citadines 二楼），距落脚点步行 1 分钟！海景高品质自助，龙虾与现烤海鲜管够，建议提前订午餐位。' },
+          { id: 'nt_galina', name: 'Galina 市区热矿泥浆浴 & Spa', enName: 'Galina Hotel Mud Bath and Spa Nha Trang', type: 'relax', area: '落脚点步行圈', lat: 12.2371, lng: 109.1948, duration: 95, highlight: '距 68 Trần Phú 步行约 5 分钟（31 Hùng Vương）！市中心高星室内热矿泥浆浴与越式水疗，免去长途奔波，泡完步行回接驳点。' },
+          { id: 'nt_vincom', name: 'Vincom Plaza Trần Phú（含 WinMart）', enName: 'Vincom Plaza Tran Phu Nha Trang', type: 'shop', area: '落脚点步行圈', lat: 12.2345, lng: 109.1969, duration: 45, highlight: '距 68 Trần Phú 步行仅 3 分钟（78-80 Trần Phú）！滨海商场配 WinMart 超市，买咖啡/腰果/芒果干、吹空调与上洗手间最方便。' },
+          { id: 'nt_cong', name: 'Cộng Cà Phê 越共复古椰子咖啡', enName: 'Cong Caphe 97 Nguyen Thien Thuat Nha Trang', type: 'food', area: '落脚点步行圈', lat: 12.2366, lng: 109.1930, duration: 40, highlight: '距 68 Trần Phú 步行约 6 分钟，越南国民复古咖啡馆，招牌冰沙椰子咖啡（Cà phê cốt dừa）浓郁消暑。' },
+          { id: 'nt_banhmi', name: 'Bánh Mì Phan 越式法棍', enName: 'Banh Mi Phan Nha Trang', type: 'food', area: '落脚点步行圈', lat: 12.2405, lng: 109.1945, duration: 25, highlight: '距落脚点步行约 8 分钟，现烤外脆里松的招牌牛肉芝士法棍，干净卫生，下车垫肚子首选。' },
 
-          // 招牌泥浆浴与放松
-          { id: 'nt_iresort', name: 'I-Resort 热矿泥浆浴温泉', enName: 'I-Resort Nha Trang', type: 'relax', area: '市区北部·泥浆浴', lat: 12.2725, lng: 109.1753, duration: 120, highlight: '芽庄环境最赞的热带园林矿泥浴与温泉水疗，务必自带泳衣与防水手机袋。' },
-          { id: 'nt_thapba', name: 'Thap Ba 塔巴老牌泥浆浴', enName: 'Thap Ba Hot Spring Center Nha Trang', type: 'relax', area: '市区北部·泥浆浴', lat: 12.2710, lng: 109.1892, duration: 100, highlight: '距占婆塔仅 10 分钟车程，价格更实惠的老牌天然矿物泥浴中心。' },
-          { id: 'nt_sailing', name: 'Sailing Club 海滩餐厅咖啡', enName: 'Sailing Club Nha Trang', type: 'relax', area: '市中心·海滩', lat: 12.2352, lng: 109.1972, duration: 60, highlight: '直面沙滩海浪的度假地标，白天躺椅喝冰椰子、吹海风发呆最放松。' },
+          // 市区北部 · 经典古迹
+          { id: 'nt_ponagar', name: '婆那加占婆塔', enName: 'Po Nagar Cham Towers Nha Trang', type: 'sight', area: '市区北部·古迹', lat: 12.2653, lng: 109.1956, duration: 55, highlight: '千年红砖印度教古建筑群，高台俯瞰芽庄渔港极出片，从 68 Trần Phú 打 Grab 约 15 分钟，入殿须脱鞋且着装过膝。' },
+          { id: 'nt_honchong', name: '钟屿石岬角（五指岩）', enName: 'Hon Chong Promontory Nha Trang', type: 'sight', area: '市区北部·古迹', lat: 12.2738, lng: 109.2054, duration: 55, highlight: '电影《情人》取景地，海岸花岗岩巨石拍浪，距占婆塔仅 5 分钟车程，推荐一起顺游并在山坡咖啡馆看海。' },
 
-          // 海鲜、越式美食与咖啡
-          { id: 'nt_thanhsuong', name: 'Thanh Sương 本地海鲜排档', enName: 'Hai San Thanh Suong Nha Trang', type: 'food', area: '南区·返港顺路', lat: 12.2148, lng: 109.2044, duration: 75, highlight: '本地人常去的明码标价海鲜排档，龙虾、皮皮虾新鲜平价，且位于回金兰港顺路方向！' },
-          { id: 'nt_ngon', name: 'NGON Gallery 龙虾海鲜自助', enName: 'NGON Gallery Nha Trang', type: 'food', area: '市中心·海滩', lat: 12.2415, lng: 109.1959, duration: 85, highlight: '市中心海景高品质自助，龙虾与现烤海鲜管够，建议提前在平台订位免踩雷。' },
-          { id: 'nt_nemnuong', name: 'Đặng Văn Quyên 越式烤猪肉卷', enName: 'Nem Nuong Dang Van Quyen Nha Trang', type: 'food', area: '市中心·海滩', lat: 12.2535, lng: 109.1921, duration: 45, highlight: '芽庄招牌特色小吃，炭烤肉串与脆皮包米纸蘸秘制浓酱，咸香解腻。' },
-          { id: 'nt_phohong', name: 'Phở Hồng 招牌牛肉河粉', enName: 'Pho Hong Nha Trang', type: 'food', area: '市中心·海滩', lat: 12.2432, lng: 109.1912, duration: 40, highlight: '本地人气老店，汤头清甜牛肉鲜嫩，挤青柠配罗勒叶，午间快吃首选。' },
-          { id: 'nt_banhmi', name: 'Bánh Mì Phan 越式法棍', enName: 'Banh Mi Phan Nha Trang', type: 'food', area: '市中心·海滩', lat: 12.2405, lng: 109.1945, duration: 25, highlight: '现烤外脆里松的招牌牛肉芝士法棍，干净卫生，顺路买一根边走边吃。' },
-          { id: 'nt_rainforest', name: 'Rainforest 热带雨林咖啡馆', enName: 'Rainforest Cafe Nha Trang', type: 'food', area: '市中心·海滩', lat: 12.2412, lng: 109.1888, duration: 50, highlight: '绿植鸟笼与瀑布造景网红店，冰椰子咖啡与鸡蛋咖啡好喝又出片。' },
+          // 市区北部 · 园林泥浆浴
+          { id: 'nt_iresort', name: 'I-Resort 热矿泥浆浴温泉', enName: 'I-Resort Nha Trang', type: 'relax', area: '市区北部·泥浆浴', lat: 12.2725, lng: 109.1753, duration: 120, highlight: '芽庄环境最赞的热带园林矿泥浴与温泉水疗，从 68 Trần Phú 打车约 20 分钟（距占婆塔约 10 分钟），务必自带泳衣与防水手机袋。' },
+          { id: 'nt_thapba', name: 'Thap Ba 塔巴老牌泥浆浴', enName: 'Thap Ba Hot Spring Center Nha Trang', type: 'relax', area: '市区北部·泥浆浴', lat: 12.2710, lng: 109.1892, duration: 100, highlight: '距占婆塔仅 8 分钟车程，价格更实惠的老牌天然矿物泥浴中心。' },
 
-          // 商场与伴手礼
-          { id: 'nt_lotte', name: '乐天玛特 LOTTE Mart（Gold Coast 店）', enName: 'LOTTE Mart Nha Trang Gold Coast', type: 'shop', area: '购物·伴手礼', lat: 12.2491, lng: 109.1944, duration: 65, highlight: '伴手礼首选！买 Arch 椰子咖啡、Top Jelly 芒果软糖、带皮腰果，一楼可免费存包与换汇。' },
-          { id: 'nt_dam', name: '大坝市场 Dam Market', enName: 'Dam Market Nha Trang', type: 'shop', area: '购物·伴手礼', lat: 12.2562, lng: 109.1920, duration: 55, highlight: '芽庄最大圆形传统市集，淘手工草编包、干果和奥黛纪念品，记得耐心砍价。' }
+          // 市中心 · 文化与地道美食
+          { id: 'nt_cathedral', name: '芽庄大教堂', enName: 'Nha Trang Cathedral', type: 'sight', area: '市中心·文化美食', lat: 12.2469, lng: 109.1881, duration: 40, highlight: '法式哥特石砌天主教堂与彩色玻璃花窗，距 68 Trần Phú 约 1.9 km，留意午间 11:30-14:00 可能暂停入内。' },
+          { id: 'nt_longson', name: '龙山寺白色大佛', enName: 'Long Son Pagoda Nha Trang', type: 'sight', area: '市中心·文化美食', lat: 12.2512, lng: 109.1806, duration: 45, highlight: '攀登百余级台阶瞻仰巨型露天白色坐佛，免费俯瞰芽庄市区与远海全景。' },
+          { id: 'nt_phohong', name: 'Phở Hồng 招牌牛肉河粉', enName: 'Pho Hong Nha Trang', type: 'food', area: '市中心·文化美食', lat: 12.2432, lng: 109.1912, duration: 40, highlight: '本地人气老店，汤头清甜牛肉鲜嫩，挤青柠配罗勒叶，距大教堂步行 8 分钟，午间快吃首选。' },
+          { id: 'nt_rainforest', name: 'Rainforest 热带雨林咖啡馆', enName: 'Rainforest Cafe Nha Trang', type: 'food', area: '市中心·文化美食', lat: 12.2412, lng: 109.1888, duration: 50, highlight: '绿植鸟笼与瀑布造景网红店，冰椰子咖啡与鸡蛋咖啡好喝又出片，距落脚点约 1.3 km。' },
+          { id: 'nt_nemnuong', name: 'Đặng Văn Quyên 越式烤猪肉卷', enName: 'Nem Nuong Dang Van Quyen Nha Trang', type: 'food', area: '市中心·文化美食', lat: 12.2535, lng: 109.1921, duration: 45, highlight: '芽庄招牌特色小吃，炭烤肉串与脆皮包米纸蘸秘制浓酱，咸香解腻，紧邻大坝市场。' },
+
+          // 购物与伴手礼
+          { id: 'nt_lotte', name: '乐天玛特 LOTTE Mart（Gold Coast 店）', enName: 'LOTTE Mart Nha Trang Gold Coast', type: 'shop', area: '购物·伴手礼', lat: 12.2491, lng: 109.1944, duration: 65, highlight: '伴手礼首选！买 Arch 椰子咖啡、Top Jelly 芒果软糖、带皮腰果，一楼可免费存包与换汇，距落脚点打车约 8 分钟。' },
+          { id: 'nt_dam', name: '大坝市场 Dam Market', enName: 'Dam Market Nha Trang', type: 'shop', area: '购物·伴手礼', lat: 12.2562, lng: 109.1920, duration: 55, highlight: '芽庄最大圆形传统市集，淘手工草编包、干果和奥黛纪念品，记得耐心砍价。' },
+
+          // 南区 · 海鲜排档
+          { id: 'nt_thanhsuong', name: 'Thanh Sương 本地海鲜排档', enName: 'Hai San Thanh Suong Nha Trang', type: 'food', area: '南区·海鲜排档', lat: 12.2148, lng: 109.2044, duration: 75, highlight: '本地人常去的明码标价海鲜排档，龙虾、皮皮虾新鲜平价，从 68 Trần Phú 往南打 Grab 仅约 10 分钟。' }
         ]
       }
     };
@@ -901,16 +956,17 @@
     function estimateLeg(dest, lat1, lng1, lat2, lng2) {
       const straightKm = haversineKm(lat1, lng1, lat2, lng2);
       const roadKm = straightKm * dest.roadFactor;
-      if (straightKm < 0.45) {
-        return { km: roadKm, mins: Math.max(5, Math.round(roadKm * 15)), mode: '步行' };
+      const walkLimit = dest.shuttle ? 0.65 : 0.45;
+      if (straightKm < walkLimit) {
+        return { km: roadKm, mins: Math.max(4, Math.round(roadKm * 14)), mode: '步行' };
       }
       // 跨城快速干道（如金兰国际港往返芽庄市区）按 52 km/h 估算，更贴合 55-65 分钟实测车程
       if (roadKm > 15) {
         const mins = Math.max(30, Math.round((roadKm / 52) * 60 + 6));
-        return { km: roadKm, mins, mode: '包车/接驳' };
+        return { km: roadKm, mins, mode: dest.shuttle ? '接驳大巴' : '包车/接驳' };
       }
       const mins = Math.max(8, Math.round((roadKm / dest.avgSpeedKmh) * 60 + dest.transferOverheadMin));
-      return { km: roadKm, mins, mode: '打车/公交' };
+      return { km: roadKm, mins, mode: dest.shuttle ? 'Grab/打车' : '打车/公交' };
     }
 
     function formatMinutes(totalMin) {
@@ -945,6 +1001,7 @@
         customItems: [],
         hkPlanIds: [...DESTINATIONS.hk.presets[0].ids],
         ntPlanIds: [...DESTINATIONS.nt.presets[0].ids],
+        ntShuttleV1: true,
         hkVisited: {},
         ntVisited: {},
         ui: {
@@ -1010,7 +1067,15 @@
         const validHkIds = new Set(DESTINATIONS.hk.places.map(x => x.id));
         const validNtIds = new Set(DESTINATIONS.nt.places.map(x => x.id));
         if (Array.isArray(p.hkPlanIds)) state.hkPlanIds = p.hkPlanIds.filter(id => validHkIds.has(id));
-        if (Array.isArray(p.ntPlanIds)) state.ntPlanIds = p.ntPlanIds.filter(id => validNtIds.has(id));
+        if (Array.isArray(p.ntPlanIds)) {
+          const loadedNt = p.ntPlanIds.filter(id => validNtIds.has(id));
+          const legacyNtDefault = ['nt_ponagar', 'nt_phohong', 'nt_cathedral', 'nt_honchong', 'nt_lotte'];
+          const isLegacyDefault = !p.ntShuttleV1 &&
+            loadedNt.length === legacyNtDefault.length &&
+            loadedNt.every((id, idx) => id === legacyNtDefault[idx]);
+          state.ntPlanIds = isLegacyDefault ? [...DESTINATIONS.nt.presets[0].ids] : loadedNt;
+        }
+        state.ntShuttleV1 = true;
         if (p.hkVisited && typeof p.hkVisited === 'object') state.hkVisited = { ...p.hkVisited };
         if (p.ntVisited && typeof p.ntVisited === 'object') state.ntVisited = { ...p.ntVisited };
 
@@ -1124,15 +1189,16 @@
       }, undoCallback ? 4000 : 2200);
     }
 
-    function copyText(text) {
+    function copyText(text, label = '领队电话') {
+      const okMsg = `已复制${label}：${text}`;
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(`已复制领队电话：${text}`)).catch(() => fallbackCopy(text));
+        navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
       } else {
-        fallbackCopy(text);
+        fallbackCopy(text, okMsg);
       }
     }
 
-    function fallbackCopy(text) {
+    function fallbackCopy(text, okMsg) {
       try {
         const ta = document.createElement('textarea');
         ta.value = text;
@@ -1142,9 +1208,9 @@
         ta.select();
         document.execCommand('copy');
         document.body.removeChild(ta);
-        showToast(`已复制领队电话：${text}`);
+        showToast(okMsg || `已复制：${text}`);
       } catch (err) {
-        showToast('复制失败，请手动拨打 18177403030');
+        showToast(`复制失败，请手动复制：${text}`);
       }
     }
 
@@ -1235,6 +1301,8 @@
       const dest = DESTINATIONS[destKey];
       const planIds = getPlanIds(destKey);
       const layerKey = state.ui.mapLayer;
+      const hasShuttle = !!dest.shuttle;
+      const hub = dest.shuttle || dest.port;
 
       markersLayer.clearLayers();
       routeLayer.clearLayers();
@@ -1252,7 +1320,7 @@
       const portPopup = `
         <div class="p-3.5 space-y-2">
           <div class="text-[14px] font-bold text-slate-900">${escapeHtml(dest.port.name)}</div>
-          <div class="text-[13px] text-rose-700 font-medium">邮轮停靠起终点 · ${escapeHtml(dest.subtitle.split('·').pop().trim())}</div>
+          <div class="text-[13px] text-rose-700 font-medium">${hasShuttle ? `邮轮停靠码头 · 乘接驳车约 ${dest.shuttle.oneWayMin} 分钟至 ${escapeHtml(dest.shuttle.address)}` : `邮轮停靠起终点 · ${escapeHtml(dest.subtitle.split('·').pop().trim())}`}</div>
           <div class="pt-2 border-t border-slate-100 flex items-center gap-3 text-[13px] font-semibold">
             <a href="${getGoogleNavUrl(dest.port)}" target="_blank" rel="noopener noreferrer" class="text-sky-600 hover:underline">谷歌地图导航</a>
             <a href="${getAmapNavUrl(dest.port, dest.port.needsGcj)}" target="_blank" rel="noopener noreferrer" class="text-emerald-700 hover:underline">高德地图导航</a>
@@ -1262,9 +1330,37 @@
       const portMarker = L.marker(portCoord, { icon: portIcon, zIndexOffset: 900 }).bindPopup(portPopup).addTo(markersLayer);
       markerRegistry['__port__'] = portMarker;
 
+      // 1b. 接驳车市区落脚点锚点（如芽庄 68 Trần Phú）
+      let shuttleCoord = null;
+      if (hasShuttle) {
+        shuttleCoord = getDisplayCoord(dest.shuttle.lat, dest.shuttle.lng, destKey, layerKey);
+        const shuttleIcon = L.divIcon({
+          className: '',
+          html: `<div class="map-pin map-pin-shuttle" title="${escapeHtml(dest.shuttle.name)}">车</div>`,
+          iconSize: [36, 36],
+          iconAnchor: [18, 18],
+          popupAnchor: [0, -18]
+        });
+        const shuttlePopup = `
+          <div class="p-3.5 space-y-2">
+            <div class="text-[14px] font-bold text-maritime-900">${escapeHtml(dest.shuttle.name)}</div>
+            <div class="text-[13px] text-sky-700 font-semibold tabular">约 ${formatMinutes(dest.shuttle.arriveMinute)} 抵达 · 建议 ${formatMinutes(dest.shuttle.departDeadlineMinute)} 前返此候车</div>
+            <div class="text-[13px] text-slate-700 leading-relaxed">${escapeHtml(dest.shuttle.note)}</div>
+            <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-3 text-[13px] font-semibold">
+              <button type="button" data-copy-text="${escapeHtml(dest.shuttle.address)}" data-copy-label="接驳点地址" class="text-maritime-900 hover:underline">复制地址</button>
+              <a href="${getGoogleNavUrl(dest.shuttle)}" target="_blank" rel="noopener noreferrer" class="text-sky-600 hover:underline">谷歌导航</a>
+              <a href="${getAmapNavUrl(dest.shuttle, dest.port.needsGcj)}" target="_blank" rel="noopener noreferrer" class="text-emerald-700 hover:underline">高德导航</a>
+            </div>
+          </div>
+        `;
+        const shuttleMarker = L.marker(shuttleCoord, { icon: shuttleIcon, zIndexOffset: 960 }).bindPopup(shuttlePopup).addTo(markersLayer);
+        markerRegistry['__shuttle__'] = shuttleMarker;
+      }
+
       // 2. 全部候选地点标记
-      const allCoords = [portCoord];
-      const selectedCoords = [portCoord];
+      const hubCoord = shuttleCoord || portCoord;
+      const allCoords = [hubCoord];
+      const selectedCoords = [hubCoord];
 
       dest.places.forEach(place => {
         const orderIdx = planIds.indexOf(place.id);
@@ -1285,7 +1381,8 @@
           popupAnchor: [0, isSelected ? -16 : -12]
         });
 
-        const portLeg = estimateLeg(dest, dest.port.lat, dest.port.lng, place.lat, place.lng);
+        const hubLeg = estimateLeg(dest, hub.lat, hub.lng, place.lat, place.lng);
+        const hubDistLabel = hasShuttle ? `距接驳点(68 Trần Phú)约 ${hubLeg.km.toFixed(1)} km` : `距码头约 ${hubLeg.km.toFixed(1)} km`;
         const popupHtml = `
           <div class="p-3.5 space-y-2">
             <div class="flex items-baseline justify-between gap-2">
@@ -1293,7 +1390,7 @@
             </div>
             <div class="text-[13px] text-slate-500 tabular">${escapeHtml(typeMeta.label)} · ${escapeHtml(place.area)} · 建议 ${formatDuration(place.duration)}</div>
             <div class="text-[13px] text-slate-700 leading-relaxed">${escapeHtml(place.highlight)}</div>
-            <div class="text-[13px] text-slate-500 tabular">距码头约 ${portLeg.km.toFixed(1)} km（${portLeg.mode}约 ${portLeg.mins} 分）</div>
+            <div class="text-[13px] text-slate-500 tabular">${hubDistLabel}（${hubLeg.mode}约 ${hubLeg.mins} 分）</div>
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
               <button type="button" data-popup-toggle="${place.id}" class="px-3 py-1.5 rounded-lg text-[13px] font-semibold ${isSelected ? 'bg-rose-50 text-rose-700 hover:bg-rose-100' : 'bg-maritime-900 text-white hover:bg-maritime-800'}">
                 ${isSelected ? `移出行程 (第${orderIdx + 1}站)` : '加入行程'}
@@ -1312,7 +1409,17 @@
         markerRegistry[place.id] = marker;
       });
 
-      // 3. 已选行程串联动线（码头 -> 站1 -> 站2 -> ... -> 回码头）
+      // 3. 已选行程串联动线
+      if (hasShuttle) {
+        // 码头 <-> 接驳点长途接驳干道虚线
+        L.polyline([portCoord, shuttleCoord], {
+          color: '#E11D48',
+          weight: 2.5,
+          opacity: 0.55,
+          dashArray: '6, 8'
+        }).addTo(routeLayer);
+      }
+
       if (planIds.length > 0) {
         const stopCoords = planIds.map(id => {
           const p = dest.places.find(x => x.id === id);
@@ -1321,11 +1428,11 @@
 
         stopCoords.forEach(c => selectedCoords.push(c));
 
-        // 码头往返连线（淡色虚线）
-        L.polyline([portCoord, stopCoords[0]], {
-          color: '#E11D48',
-          weight: 2.5,
-          opacity: 0.65,
+        // 起点锚点（香港为码头，芽庄为 68 Trần Phú 接驳点）-> 第1站
+        L.polyline([hubCoord, stopCoords[0]], {
+          color: hasShuttle ? '#0B2545' : '#E11D48',
+          weight: hasShuttle ? 3 : 2.5,
+          opacity: hasShuttle ? 0.78 : 0.65,
           dashArray: '6, 7'
         }).addTo(routeLayer);
 
@@ -1338,11 +1445,11 @@
           }).addTo(routeLayer);
         }
 
-        // 最后一站返回码头连线
-        L.polyline([stopCoords[stopCoords.length - 1], portCoord], {
-          color: '#E11D48',
-          weight: 2,
-          opacity: 0.45,
+        // 最后一站返回起点锚点连线
+        L.polyline([stopCoords[stopCoords.length - 1], hubCoord], {
+          color: hasShuttle ? '#0B2545' : '#E11D48',
+          weight: hasShuttle ? 2.5 : 2,
+          opacity: hasShuttle ? 0.52 : 0.45,
           dashArray: '4, 8'
         }).addTo(routeLayer);
       }
@@ -1359,18 +1466,22 @@
       if (!leafletMap) return;
       const dest = DESTINATIONS[destKey];
       const layerKey = state.ui.mapLayer;
+      const hub = dest.shuttle || dest.port;
       const coords = [];
       if (mode === 'route') {
+        if (dest.shuttle) {
+          coords.push(getDisplayCoord(dest.shuttle.lat, dest.shuttle.lng, destKey, layerKey));
+        }
         const planIds = getPlanIds(destKey);
         planIds.forEach(id => {
           const p = dest.places.find(x => x.id === id);
           if (p) coords.push(getDisplayCoord(p.lat, p.lng, destKey, layerKey));
         });
         if (coords.length === 0) {
-          coords.push(getDisplayCoord(dest.port.lat, dest.port.lng, destKey, layerKey));
+          coords.push(getDisplayCoord(hub.lat, hub.lng, destKey, layerKey));
         }
       } else {
-        coords.push(getDisplayCoord(dest.port.lat, dest.port.lng, destKey, layerKey));
+        coords.push(getDisplayCoord(hub.lat, hub.lng, destKey, layerKey));
         dest.places.forEach(p => coords.push(getDisplayCoord(p.lat, p.lng, destKey, layerKey)));
       }
       leafletMap.fitBounds(L.latLngBounds(coords), { padding: [36, 36], maxZoom: 15 });
@@ -1379,7 +1490,7 @@
     function focusPlaceOnMap(placeId) {
       if (!leafletMap || !markerRegistry[placeId]) return;
       const marker = markerRegistry[placeId];
-      leafletMap.setView(marker.getLatLng(), Math.max(leafletMap.getZoom(), 15), { animate: true });
+      leafletMap.setView(marker.getLatLng(), Math.max(leafletMap.getZoom(), 15), { animate: false });
       marker.openPopup();
       if (window.innerWidth < 1024) {
         document.getElementById('trip-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1391,6 +1502,8 @@
       const dest = DESTINATIONS[destKey];
       const planIds = getPlanIds(destKey);
       const visitedMap = getVisitedMap(destKey);
+      const hasShuttle = !!dest.shuttle;
+      const hub = dest.shuttle || dest.port;
 
       // 头部信息
       document.getElementById('planner-title').textContent = dest.title;
@@ -1398,12 +1511,24 @@
       document.getElementById('planner-alert').textContent = dest.alert;
       document.getElementById('planner-port-gmap').href = getGoogleNavUrl(dest.port);
 
+      // 接驳车落脚点醒目条与图例
+      const shuttleBanner = document.getElementById('planner-shuttle-banner');
+      const legendShuttle = document.getElementById('legend-shuttle');
+      shuttleBanner.classList.toggle('hidden', !hasShuttle);
+      legendShuttle.classList.toggle('hidden', !hasShuttle);
+      if (hasShuttle) {
+        document.getElementById('shuttle-banner-address').textContent = dest.shuttle.address;
+        document.getElementById('shuttle-banner-area').textContent = `· ${dest.shuttle.area}`;
+        document.getElementById('shuttle-banner-timing').textContent = `${formatMinutes(dest.startMinute)} 金兰港出发 → 约 ${formatMinutes(dest.shuttle.arriveMinute)} 抵达 · 建议 ${formatMinutes(dest.shuttle.departDeadlineMinute)} 前返此候车（最晚 ${formatMinutes(dest.shuttle.latestBusMinute)} 返港）`;
+        document.getElementById('planner-shuttle-gmap').href = getGoogleNavUrl(dest.shuttle);
+      }
+
       // 避坑列表
       document.getElementById('port-tips-list').innerHTML = dest.tips.map(t => `<li class="flex items-start gap-2"><span class="text-maritime-600 font-bold shrink-0">·</span><span>${t}</span></li>`).join('');
       const tipsOpen = !!state.ui.portTipsOpen;
       document.getElementById('port-tips-body').classList.toggle('hidden', !tipsOpen);
       document.getElementById('btn-toggle-port-tips').setAttribute('aria-expanded', String(tipsOpen));
-      document.getElementById('btn-toggle-port-tips').textContent = tipsOpen ? '收起避坑指南' : '码头交通与避坑';
+      document.getElementById('btn-toggle-port-tips').textContent = tipsOpen ? '收起避坑指南' : (hasShuttle ? '接驳与避坑指南' : '码头交通与避坑');
 
       // 精选路线模板按钮
       const presetBar = document.getElementById('preset-routes-bar');
@@ -1416,10 +1541,10 @@
         `;
       }).join('');
 
-      // 推算已选行程时间轴与总指标
-      let curTime = dest.startMinute;
-      let prevLat = dest.port.lat;
-      let prevLng = dest.port.lng;
+      // 推算已选行程时间轴与总指标（芽庄以 68 Trần Phú 接驳点为市区起终点）
+      let curTime = hasShuttle ? dest.shuttle.arriveMinute : dest.startMinute;
+      let prevLat = hub.lat;
+      let prevLng = hub.lng;
       let totalRoadKm = 0;
       let totalStayMin = 0;
       let totalTravelMin = 0;
@@ -1440,15 +1565,16 @@
           leg,
           arriveMin,
           leaveMin,
-          fromName: idx === 0 ? dest.port.name : dest.places.find(x => x.id === planIds[idx - 1]).name
+          fromName: idx === 0 ? (hasShuttle ? dest.shuttle.shortName : dest.port.name) : dest.places.find(x => x.id === planIds[idx - 1]).name
         });
         curTime = leaveMin;
         prevLat = place.lat;
         prevLng = place.lng;
       });
 
-      const returnLeg = planIds.length > 0 ? estimateLeg(dest, prevLat, prevLng, dest.port.lat, dest.port.lng) : null;
-      const estimatedBackMin = returnLeg ? curTime + returnLeg.mins : dest.startMinute;
+      const returnLeg = planIds.length > 0 ? estimateLeg(dest, prevLat, prevLng, hub.lat, hub.lng) : null;
+      const backToHubMin = returnLeg ? curTime + returnLeg.mins : (hasShuttle ? dest.shuttle.arriveMinute : dest.startMinute);
+      const estimatedBackMin = hasShuttle ? (backToHubMin + dest.shuttle.oneWayMin) : backToHubMin;
       if (returnLeg) {
         totalRoadKm += returnLeg.km;
         totalTravelMin += returnLeg.mins;
@@ -1458,7 +1584,23 @@
       document.getElementById('plan-summary-count').textContent = `已选 ${timelineRows.length} 站`;
       const metricsBar = document.getElementById('plan-metrics-bar');
       if (timelineRows.length === 0) {
-        metricsBar.innerHTML = `<span class="text-slate-500">尚未添加地点，点击右侧地点库或上方一键路线开始组合。</span>`;
+        metricsBar.innerHTML = `<span class="text-slate-500">尚未添加地点，点击右侧地点库或上方一键路线开始组合${hasShuttle ? '（均以 68 Trần Phú 为市区起终点）' : ''}。</span>`;
+      } else if (hasShuttle) {
+        const marginMin = dest.shuttle.departDeadlineMinute - backToHubMin;
+        let statusHtml = '';
+        if (marginMin >= 25) {
+          statusHtml = `<span class="font-semibold text-emerald-700">预计 ${formatMinutes(backToHubMin)} 回 68 Trần Phú 候车（充裕，约 ${formatMinutes(estimatedBackMin)} 抵港）</span>`;
+        } else if (marginMin >= 0) {
+          statusHtml = `<span class="font-semibold text-amber-700">预计 ${formatMinutes(backToHubMin)} 回 68 Trần Phú 候车（紧凑，距 17:15 仅余 ${marginMin} 分钟）</span>`;
+        } else {
+          statusHtml = `<span class="font-semibold text-rose-700">预计 ${formatMinutes(backToHubMin)} 回落脚点（晚于 17:15 候车线 ${Math.abs(marginMin)} 分钟，建议删减 1 站）</span>`;
+        }
+        metricsBar.innerHTML = `
+          <div class="text-slate-700">
+            市区行程约 <strong>${totalRoadKm.toFixed(1)} km</strong> · 游玩 ${formatDuration(totalStayMin)} + 市区交通 ${formatDuration(totalTravelMin)}
+          </div>
+          <div>${statusHtml}</div>
+        `;
       } else {
         const marginMin = dest.deadlineMinute - estimatedBackMin;
         let statusHtml = '';
@@ -1479,10 +1621,33 @@
 
       // 渲染已选行程列表
       const selectedList = document.getElementById('selected-stops-list');
+      const shuttleStartHtml = hasShuttle ? `
+        <div class="px-4 sm:px-5 py-3.5 bg-sky-50/55">
+          <div class="flex items-start gap-3">
+            <button type="button" data-focus-place="__shuttle__" title="在地图定位 68 Trần Phú" class="mt-0.5 w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[13px] font-bold text-white bg-maritime-900 ring-2 ring-sky-300">车</button>
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <button type="button" data-focus-place="__shuttle__" class="text-left text-[14px] font-bold text-maritime-900 hover:text-maritime-600">接驳车抵达：${escapeHtml(dest.shuttle.address)}</button>
+                <span class="text-[13px] font-semibold text-sky-800 tabular">${formatMinutes(dest.startMinute)} 离港 → ${formatMinutes(dest.shuttle.arriveMinute)} 抵达</span>
+              </div>
+              <div class="text-[13px] text-slate-600 mt-0.5 tabular">
+                从 ${escapeHtml(dest.port.name)} 乘接驳车约 49 km（约 ${dest.shuttle.oneWayMin} 分钟）抵达 · ${escapeHtml(dest.shuttle.area)}
+              </div>
+              <div class="mt-2 flex flex-wrap items-center gap-3 text-[13px] font-semibold">
+                <button type="button" data-copy-text="${escapeHtml(dest.shuttle.address)}" data-copy-label="接驳点地址" class="text-maritime-900 hover:underline">复制地址</button>
+                <a href="${getGoogleNavUrl(dest.shuttle)}" target="_blank" rel="noopener noreferrer" class="text-sky-600 hover:underline">谷歌导航</a>
+                <a href="${getAmapNavUrl(dest.shuttle, dest.port.needsGcj)}" target="_blank" rel="noopener noreferrer" class="text-emerald-700 hover:underline">高德导航</a>
+                <button type="button" data-focus-place="__shuttle__" class="text-slate-600 hover:text-slate-900 font-medium">地图查看</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ` : '';
+
       if (timelineRows.length === 0) {
-        selectedList.innerHTML = `
+        selectedList.innerHTML = shuttleStartHtml + `
           <div class="px-5 py-8 text-center text-[14px] text-slate-500">
-            从右侧「精选地点库」挑选想去的景点、美食或商场，自动帮你串联路线并核算回船时间。
+            从右侧「精选地点库」挑选想去的景点、美食或商场，自动基于${hasShuttle ? ' 68 Trần Phú 接驳点' : '码头'}串联路线并核算回船时间。
           </div>
         `;
       } else {
@@ -1490,6 +1655,9 @@
           const { idx, place, leg, arriveMin, leaveMin } = row;
           const meta = TYPE_META[place.type];
           const isVisited = !!visitedMap[place.id];
+          const fromLabel = idx === 0
+            ? (hasShuttle ? `从 68 Trần Phú 落脚点出发约 ${leg.km.toFixed(1)} km` : `从码头出发约 ${leg.km.toFixed(1)} km`)
+            : `从上一站约 ${leg.km.toFixed(1)} km`;
           return `
             <div class="px-4 sm:px-5 py-3.5 ${isVisited ? 'bg-slate-50/80' : 'bg-white'}">
               <div class="flex items-start gap-3">
@@ -1506,7 +1674,7 @@
                     <span class="text-[13px] font-semibold text-maritime-800 tabular">${formatMinutes(arriveMin)} - ${formatMinutes(leaveMin)}</span>
                   </div>
                   <div class="text-[13px] text-slate-500 mt-0.5 tabular">
-                    从上一站约 ${leg.km.toFixed(1)} km（${leg.mode} ${leg.mins} 分钟）· ${escapeHtml(meta.label)} · ${escapeHtml(place.area)}
+                    ${fromLabel}（${leg.mode} ${leg.mins} 分钟）· ${escapeHtml(meta.label)} · ${escapeHtml(place.area)}
                   </div>
                   <p class="text-[13px] text-slate-600 mt-1 leading-relaxed">${escapeHtml(place.highlight)}</p>
 
@@ -1530,24 +1698,50 @@
         }).join('');
 
         // 返程回船节点
-        const backOver = estimatedBackMin > dest.deadlineMinute;
-        const returnHtml = `
-          <div class="px-4 sm:px-5 py-3.5 ${backOver ? 'bg-rose-50/70' : 'bg-slate-50'}">
-            <div class="flex items-start gap-3">
-              <div class="mt-0.5 w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[13px] font-bold text-white bg-rose-600">返</div>
-              <div class="flex-1 min-w-0">
-                <div class="flex flex-wrap items-baseline justify-between gap-2">
-                  <button type="button" data-focus-place="__port__" class="text-left text-[14px] font-bold text-slate-900 hover:text-rose-700">返回 ${escapeHtml(dest.port.name)}</button>
-                  <span class="text-[13px] font-bold tabular ${backOver ? 'text-rose-700' : 'text-slate-700'}">${formatMinutes(curTime)} 出发 → ${formatMinutes(estimatedBackMin)} 抵港</span>
-                </div>
-                <div class="text-[13px] text-slate-600 mt-0.5 tabular">
-                  返程约 ${returnLeg.km.toFixed(1)} km（${returnLeg.mode}约 ${returnLeg.mins} 分钟）· 稳妥登船红线 ${formatMinutes(dest.deadlineMinute)}
+        let returnHtml = '';
+        if (hasShuttle) {
+          const backOver = backToHubMin > dest.shuttle.departDeadlineMinute;
+          returnHtml = `
+            <div class="px-4 sm:px-5 py-3.5 ${backOver ? 'bg-rose-50/70' : 'bg-slate-50'}">
+              <div class="flex items-start gap-3">
+                <div class="mt-0.5 w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[13px] font-bold text-white bg-rose-600">返</div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <button type="button" data-focus-place="__shuttle__" class="text-left text-[14px] font-bold text-slate-900 hover:text-maritime-700">返回 ${escapeHtml(dest.shuttle.address)} 乘接驳车回港</button>
+                    <span class="text-[13px] font-bold tabular ${backOver ? 'text-rose-700' : 'text-slate-700'}">${formatMinutes(curTime)} 出发 → ${formatMinutes(backToHubMin)} 回落脚点（约 ${formatMinutes(estimatedBackMin)} 抵港）</span>
+                  </div>
+                  <div class="text-[13px] text-slate-600 mt-0.5 tabular">
+                    返落脚点约 ${returnLeg.km.toFixed(1)} km（${returnLeg.mode}约 ${returnLeg.mins} 分钟）· 再乘接驳车约 ${dest.shuttle.oneWayMin} 分钟回 ${escapeHtml(dest.port.name)}（建议 ${formatMinutes(dest.shuttle.departDeadlineMinute)} 前候车）
+                  </div>
+                  <div class="mt-2 flex flex-wrap items-center gap-3 text-[13px] font-semibold">
+                    <button type="button" data-copy-text="${escapeHtml(dest.shuttle.address)}" data-copy-label="接驳点地址" class="text-maritime-900 hover:underline">复制落脚点地址</button>
+                    <a href="${getGoogleNavUrl(dest.shuttle)}" target="_blank" rel="noopener noreferrer" class="text-sky-600 hover:underline">谷歌导航回落脚点</a>
+                    <button type="button" data-focus-place="__port__" class="text-slate-600 hover:text-slate-900 font-medium">查看金兰港</button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        `;
-        selectedList.innerHTML = stopsHtml + returnHtml;
+          `;
+        } else {
+          const backOver = estimatedBackMin > dest.deadlineMinute;
+          returnHtml = `
+            <div class="px-4 sm:px-5 py-3.5 ${backOver ? 'bg-rose-50/70' : 'bg-slate-50'}">
+              <div class="flex items-start gap-3">
+                <div class="mt-0.5 w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[13px] font-bold text-white bg-rose-600">返</div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <button type="button" data-focus-place="__port__" class="text-left text-[14px] font-bold text-slate-900 hover:text-rose-700">返回 ${escapeHtml(dest.port.name)}</button>
+                    <span class="text-[13px] font-bold tabular ${backOver ? 'text-rose-700' : 'text-slate-700'}">${formatMinutes(curTime)} 出发 → ${formatMinutes(estimatedBackMin)} 抵港</span>
+                  </div>
+                  <div class="text-[13px] text-slate-600 mt-0.5 tabular">
+                    返程约 ${returnLeg.km.toFixed(1)} km（${returnLeg.mode}约 ${returnLeg.mins} 分钟）· 稳妥登船红线 ${formatMinutes(dest.deadlineMinute)}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+        selectedList.innerHTML = shuttleStartHtml + stopsHtml + returnHtml;
       }
 
       // 填充片区筛选选项
@@ -1558,7 +1752,12 @@
       areaSelect.innerHTML = `<option value="all">全部片区</option>` + areas.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
       areaSelect.value = curArea;
 
-      document.getElementById('sort-filter-select').value = state.ui.sortBy || 'default';
+      const sortSelect = document.getElementById('sort-filter-select');
+      const distPortOpt = sortSelect.querySelector('option[value="dist_port"]');
+      if (distPortOpt) {
+        distPortOpt.textContent = hasShuttle ? '距接驳点由近到远' : '距码头由近到远';
+      }
+      sortSelect.value = state.ui.sortBy || 'default';
 
       // 更新类型分段按钮状态
       document.querySelectorAll('.place-type-btn').forEach(btn => {
@@ -1570,8 +1769,8 @@
 
       // 渲染右侧地点库
       const lastStop = planIds.length > 0 ? dest.places.find(x => x.id === planIds[planIds.length - 1]) : null;
-      const refLat = lastStop ? lastStop.lat : dest.port.lat;
-      const refLng = lastStop ? lastStop.lng : dest.port.lng;
+      const refLat = lastStop ? lastStop.lat : hub.lat;
+      const refLng = lastStop ? lastStop.lng : hub.lng;
 
       let filtered = dest.places.filter(p => {
         if (state.ui.placeTypeFilter !== 'all' && p.type !== state.ui.placeTypeFilter) return false;
@@ -1579,12 +1778,12 @@
         return true;
       }).map(p => ({
         place: p,
-        portLeg: estimateLeg(dest, dest.port.lat, dest.port.lng, p.lat, p.lng),
+        hubLeg: estimateLeg(dest, hub.lat, hub.lng, p.lat, p.lng),
         lastLeg: estimateLeg(dest, refLat, refLng, p.lat, p.lng)
       }));
 
       if (state.ui.sortBy === 'dist_port') {
-        filtered.sort((a, b) => a.portLeg.km - b.portLeg.km);
+        filtered.sort((a, b) => a.hubLeg.km - b.hubLeg.km);
       } else if (state.ui.sortBy === 'dist_last') {
         filtered.sort((a, b) => a.lastLeg.km - b.lastLeg.km);
       }
@@ -1595,15 +1794,20 @@
       if (filtered.length === 0) {
         catalogList.innerHTML = `<div class="p-8 text-center text-[14px] text-slate-500">当前筛选条件下暂无地点，试试切换全部分类或片区。</div>`;
       } else {
-        catalogList.innerHTML = filtered.map(({ place, portLeg, lastLeg }) => {
+        catalogList.innerHTML = filtered.map(({ place, hubLeg, lastLeg }) => {
           const orderIdx = planIds.indexOf(place.id);
           const isSelected = orderIdx !== -1;
           const meta = TYPE_META[place.type];
 
-          let distText = `距码头 ${portLeg.km.toFixed(1)} km（约 ${portLeg.mins} 分）`;
+          let distText = hasShuttle
+            ? `距接驳点 ${hubLeg.km.toFixed(1)} km（${hubLeg.mode}约 ${hubLeg.mins} 分）`
+            : `距码头 ${hubLeg.km.toFixed(1)} km（约 ${hubLeg.mins} 分）`;
           if (lastStop && lastStop.id !== place.id) {
             distText += ` · 距「${lastStop.name.slice(0, 6)}」${lastLeg.km.toFixed(1)} km`;
           }
+          const walkableBadge = hasShuttle && hubLeg.mode === '步行'
+            ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-semibold shrink-0">步行可达</span>`
+            : '';
 
           return `
             <div class="px-4 py-3.5 ${isSelected ? 'bg-sky-50/50' : 'bg-white'}">
@@ -1614,6 +1818,7 @@
                     <button type="button" data-focus-place="${place.id}" class="text-left text-[14px] font-bold text-slate-900 hover:text-maritime-600 truncate">
                       ${escapeHtml(place.name)}
                     </button>
+                    ${walkableBadge}
                   </div>
                   <div class="text-[13px] text-slate-500 mt-0.5 tabular">
                     ${escapeHtml(meta.label)} · ${escapeHtml(place.area)} · 建议游玩 ${formatDuration(place.duration)}
@@ -1924,7 +2129,11 @@
 
     // ==================== 事件绑定 ====================
     function bindEvents() {
-      document.getElementById('btn-copy-phone').addEventListener('click', () => copyText('18177403030'));
+      document.getElementById('btn-copy-phone').addEventListener('click', () => copyText('18177403030', '领队电话'));
+      document.getElementById('btn-copy-shuttle').addEventListener('click', () => {
+        const dest = DESTINATIONS[currentDestKey()];
+        if (dest && dest.shuttle) copyText(dest.shuttle.address, '接驳点地址');
+      });
 
       document.getElementById('toast-undo').addEventListener('click', () => {
         if (typeof undoCallback === 'function') {
@@ -1995,8 +2204,14 @@
         renderPlanner(currentDestKey(), false);
       });
 
-      // 工作台全局点击代理（含 Leaflet 气泡按钮、路线模板、增删排序、地图聚焦）
+      // 工作台全局点击代理（含 Leaflet 气泡按钮、路线模板、增删排序、地图聚焦、复制地址）
       document.addEventListener('click', e => {
+        const copyBtn = e.target.closest('[data-copy-text]');
+        if (copyBtn) {
+          copyText(copyBtn.getAttribute('data-copy-text'), copyBtn.getAttribute('data-copy-label') || '内容');
+          return;
+        }
+
         const panelBtn = e.target.closest('[data-panel-toggle]');
         if (panelBtn) {
           const pid = panelBtn.getAttribute('data-panel-toggle');
